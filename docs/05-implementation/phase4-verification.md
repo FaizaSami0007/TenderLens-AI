@@ -6,6 +6,8 @@
 - **Git:** System `git` not on PATH; GitHub Desktop bundled `git.exe` (`app-4.0.1`) available.
 
 ## 2. Verification Commands & Limitations
+- **Phase 4A Reaudit Status:** **BLOCKED — USER DATABASE CREDENTIALS REQUIRED**.
+- **PostgreSQL Check:** `postgresql-x64-17` is running on `127.0.0.1:5432`, `backend/.env` does not exist, and `DATABASE_URL` / `TEST_DATABASE_URL` fail with `FATAL: password authentication failed for user "postgres"`.
 - **Offline Alembic DDL:** Verified via `alembic upgrade head --sql` and `alembic downgrade base --sql` in `test_database.py`.
-- **Live PostgreSQL Migration & Integration Tests:** Local `postgres` password is not configured in `.env`; therefore live PostgreSQL `upgrade`/`downgrade` and DB-dependent integration tests are skipped with an explicit `PG_SKIP_REASON` until `DATABASE_URL` / `TEST_DATABASE_URL` credentials are provided in `backend/.env`.
-- Exact `pytest`, `ruff`, and startup smoke-test results are recorded in the Phase 4 Final Report.
+- **Live PostgreSQL Migration & Integration Tests:** Paused until the user configures `backend/.env` locally with valid PostgreSQL credentials and creates `tenderlens` and `tenderlens_test`.
+- **Fix Applied:** Updated `backend/migrations/env.py` and `backend/tests/test_database.py` so `test_alembic_live_upgrade_and_downgrade` passes `TEST_DATABASE_URL` via `sqlalchemy.url` instead of `tag`.

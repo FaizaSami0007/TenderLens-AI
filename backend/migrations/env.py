@@ -17,10 +17,13 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    """Resolve database URL from Alembic x-arg or centralized settings."""
+    """Resolve database URL from Alembic x-arg, main option, or centralized settings."""
     x_args = context.get_x_argument(as_dictionary=True)
     if "db_url" in x_args:
         return x_args["db_url"]
+    main_url = config.get_main_option("sqlalchemy.url")
+    if main_url:
+        return main_url
     return get_settings().DATABASE_URL
 
 
