@@ -30,3 +30,7 @@
 4. **Confirm `[Proposed]` quantitative NFR targets** in `non-functional-requirements.md`.
 
 Update status to Accepted/Rejected only after review.
+
+## Phase 8 Decisions
+- **DEC-P8-01 (Deterministic Candidate Matching):** Because `ADR-007` (Gemini model) remains `Proposed`, Phase 8 implements deterministic keyword/type-affinity candidate matching (`candidate_matcher.py`) with explicit `"Potentially relevant evidence — human review required."` notices rather than faking semantic AI matching.
+- **DEC-P8-02 (Dedicated `compliance_audit_history`):** Created an append-only `compliance_audit_history` table (migration `0005_phase8_compliance_audit`) instead of overloading `ai_analysis_history`, preserving clean separation between AI execution logs and human compliance review decisions.

@@ -6,6 +6,7 @@ from app.models.company import Company
 from app.models.company_document import CompanyDocument
 from app.models.company_membership import CompanyMembership
 from app.models.company_project import CompanyProject
+from app.models.compliance_audit_history import ComplianceAuditHistory
 from app.models.compliance_result import ComplianceResult
 from app.models.document_chunk import DocumentChunk
 from app.models.document_page import DocumentPage
@@ -24,6 +25,7 @@ __all__ = [
     "CompanyDocument",
     "CompanyMembership",
     "CompanyProject",
+    "ComplianceAuditHistory",
     "ComplianceResult",
     "DocumentChunk",
     "DocumentPage",

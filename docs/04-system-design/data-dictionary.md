@@ -20,3 +20,4 @@ Authoritative Phase 3 logical data dictionary aligned 1:1 with [database-design.
 | 14 | `proposal_drafts` | Editable bid draft | `id`, `tender_id`, `company_id`, `version`, `content_json`, `ai_model_id`, `prompt_version`, `created_by` |
 | 15 | `tender_deadlines` | Deadlines & milestones | `id`, `tender_id`, `company_id`, `label`, `due_at`, `source_page`, `status`, `reminder_days_before` |
 | 16 | `ai_analysis_history` | AI audit trail | `id`, `tender_id`, `company_id`, `task_type`, `model_id`, `prompt_version`, `status`, `input_tokens`, `output_tokens` |
+| 17 | `compliance_audit_history` | Append-only human compliance audit trail (Phase 8) | `id`, `company_id`, `tender_id`, `requirement_id`, `previous_status`, `new_status`, `reviewer_id`, `reason_or_note`, `evidence_change_summary`, `created_at` |

@@ -91,7 +91,13 @@ export interface CompanyDocument {
   document_type: string;
   issue_date: string | null;
   expiry_date: string | null;
-  status: "Uploaded" | "Extracted" | "Reviewed" | "Verified";
+  issuing_authority?: string | null;
+  document_reference_no?: string | null;
+  verification_notes?: string | null;
+  expiry_date_source?: "user_supplied" | "extracted" | "reviewer_verified";
+  expiry_verified_by?: string | null;
+  expiry_verified_at?: string | null;
+  status: string;
   processing_status:
     | "uploaded"
     | "queued"
@@ -247,4 +253,109 @@ export interface RequirementReviewPayload {
   review_status: "Confirmed" | "Edited" | "Ambiguous" | "Rejected";
   requirement_text?: string;
   reviewer_notes?: string | null;
+}
+
+export type ComplianceStatus = "Matched" | "Gap Identified" | "Needs Verification";
+
+export interface CompanyDocumentValidityPayload {
+  issue_date?: string | null;
+  expiry_date?: string | null;
+  issuing_authority?: string | null;
+  document_reference_no?: string | null;
+  verification_notes?: string | null;
+  confirm_expiry_verified?: boolean;
+  status?: "Uploaded" | "Extracted" | "Reviewed" | "Verified";
+}
+
+export interface CandidateEvidence {
+  company_document_id: string;
+  filename: string;
+  document_type: string;
+  status: string;
+  processing_status: string;
+  relevance_score: number;
+  matched_signals: string[];
+  matched_pages: number[];
+  expiry_date: string | null;
+  expiry_date_source: string;
+  expiry_warning: string | null;
+  notice: string;
+}
+
+export interface RequirementEvidenceLink {
+  id: string;
+  requirement_id: string;
+  company_document_id: string | null;
+  document_filename: string | null;
+  document_type: string | null;
+  document_status: string | null;
+  expiry_date: string | null;
+  expiry_date_source: string | null;
+  link_source: string;
+  review_status: string;
+  rationale: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComplianceAssessmentPayload {
+  status: ComplianceStatus;
+  explanation?: string | null;
+  reviewer_notes?: string | null;
+  gap_reason?: string | null;
+  verification_reason?: string | null;
+}
+
+export interface ComplianceResult {
+  id: string;
+  requirement_id: string;
+  status: ComplianceStatus;
+  explanation: string | null;
+  reviewer_notes: string | null;
+  gap_reason: string | null;
+  verification_reason: string | null;
+  reviewer_id: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ComplianceAuditEntry {
+  id: string;
+  tender_id: string;
+  requirement_id: string;
+  previous_status: string | null;
+  new_status: string;
+  reviewer_id: string | null;
+  reason_or_note: string | null;
+  evidence_change_summary: string | null;
+  created_at: string;
+}
+
+export interface TenderComplianceOverviewItem {
+  requirement_id: string;
+  category: string;
+  requirement_text: string;
+  mandatory: string;
+  page_no: number | null;
+  source_quote: string | null;
+  review_status: string;
+  evidence_count: number;
+  compliance_status: ComplianceStatus | null;
+  reviewer_notes: string | null;
+  reviewed_at: string | null;
+}
+
+export interface TenderComplianceOverview {
+  tender_id: string;
+  total_requirements: number;
+  matched_count: number;
+  gap_identified_count: number;
+  needs_verification_count: number;
+  not_assessed_count: number;
+  workflow_completeness_pct: number;
+  advisory_disclaimer: string;
+  items: TenderComplianceOverviewItem[];
 }

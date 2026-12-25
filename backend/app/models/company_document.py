@@ -38,6 +38,10 @@ class CompanyDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "expiry_date IS NULL OR issue_date IS NULL OR expiry_date >= issue_date",
             name="valid_dates",
         ),
+        CheckConstraint(
+            "expiry_date_source IN ('user_supplied', 'extracted', 'reviewer_verified')",
+            name="valid_expiry_source",
+        ),
         Index("ix_comp_docs_company_status", "company_id", "status", "expiry_date"),
         Index("ix_comp_docs_company_checksum", "company_id", "checksum_sha256"),
     )
@@ -55,6 +59,20 @@ class CompanyDocument(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     document_type: Mapped[str] = mapped_column(String(80), nullable=False)
     issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    issuing_authority: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    document_reference_no: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    verification_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expiry_date_source: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="user_supplied"
+    )
+    expiry_verified_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    expiry_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="Uploaded")
 
     processing_status: Mapped[str] = mapped_column(

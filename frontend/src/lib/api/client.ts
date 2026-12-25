@@ -2,17 +2,24 @@ import type {
   AIAnalysisHistory,
   AnalysisJob,
   ApiErrorEnvelope,
+  CandidateEvidence,
   CompanyDocument,
   CompanyDocumentListResponse,
+  CompanyDocumentValidityPayload,
   CompanyProfile,
   CompanyProfileUpdatePayload,
+  ComplianceAssessmentPayload,
+  ComplianceAuditEntry,
+  ComplianceResult,
   CurrentUser,
   DocumentPage,
   HealthResponse,
   LoginPayload,
   RegisterPayload,
+  RequirementEvidenceLink,
   RequirementReviewPayload,
   Tender,
+  TenderComplianceOverview,
   TenderCreatePayload,
   TenderDocument,
   TenderDocumentListResponse,
@@ -317,4 +324,61 @@ export const apiClient = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+
+  updateCompanyDocumentValidity: (
+    documentId: string,
+    payload: CompanyDocumentValidityPayload
+  ) =>
+    request<CompanyDocument>(`/company/documents/${documentId}/validity`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  getTenderComplianceOverview: (tenderId: string) =>
+    request<TenderComplianceOverview>(`/tenders/${tenderId}/compliance`, {
+      method: "GET",
+    }),
+
+  getRequirementCandidates: (requirementId: string) =>
+    request<CandidateEvidence[]>(`/requirements/${requirementId}/candidates`, {
+      method: "GET",
+    }),
+
+  listRequirementEvidence: (requirementId: string) =>
+    request<RequirementEvidenceLink[]>(`/requirements/${requirementId}/evidence`, {
+      method: "GET",
+    }),
+
+  attachRequirementEvidence: (
+    requirementId: string,
+    companyDocumentId: string,
+    rationale?: string
+  ) =>
+    request<RequirementEvidenceLink>(`/requirements/${requirementId}/evidence`, {
+      method: "POST",
+      body: JSON.stringify({
+        company_document_id: companyDocumentId,
+        rationale: rationale ?? null,
+      }),
+    }),
+
+  removeRequirementEvidence: (requirementId: string, linkId: string) =>
+    request<void>(`/requirements/${requirementId}/evidence/${linkId}`, {
+      method: "DELETE",
+    }),
+
+  assessRequirementCompliance: (
+    requirementId: string,
+    payload: ComplianceAssessmentPayload
+  ) =>
+    request<ComplianceResult>(`/requirements/${requirementId}/compliance`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  getRequirementAuditHistory: (requirementId: string) =>
+    request<ComplianceAuditEntry[]>(
+      `/requirements/${requirementId}/audit-history`,
+      { method: "GET" }
+    ),
 };

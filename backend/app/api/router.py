@@ -7,6 +7,7 @@ from app.api.routes import (
     auth,
     companies,
     company_documents,
+    compliance,
     health,
     requirements,
     tender_documents,
@@ -26,3 +27,4 @@ api_router.include_router(
 )
 api_router.include_router(analysis.router, prefix="/tenders", tags=["AI Analysis"])
 api_router.include_router(requirements.router, tags=["Requirements"])
+api_router.include_router(compliance.router, tags=["Compliance"])

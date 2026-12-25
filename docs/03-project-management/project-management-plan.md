@@ -32,6 +32,7 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G4b — Frontend foundation (Closed — PASS):** React/TS/Vite, Design System, AppShell, Auth UI, Dashboard, Company Profile & 14/14 Vitest + build verified (Phase 5 deliverable).
 - **G4c — Document management & PDF extraction (Closed — PASS):** StorageAdapter, PDF validation, PyMuPDF 1-based page extraction, Alembic 0002, Company Documents UI & 22/22 pytest + 18/18 Vitest verified (Phase 6 deliverable).
 - **G4d — Tender workspace & AI extraction architecture (PASS WITH ISSUES):** Tender CRUD, OCR semantics fix, Alembic 0003, provider-independent AI extraction/validation, Tender Library/Detail UI verified; live Gemini execution paused pending `ADR-007` approval (Phase 7 deliverable).
+- **G5 — Evidence matching & compliance center (Closed — PASS):** Deterministic candidate matching, BR-004/BR-005 enforcement, append-only `compliance_audit_history`, Alembic 0005, Compliance Center UI & 29/29 pytest + 21/21 Vitest verified (Phase 8 deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.

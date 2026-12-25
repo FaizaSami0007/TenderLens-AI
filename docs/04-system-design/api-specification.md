@@ -12,3 +12,4 @@ Base path: `/api/v1` (aligned with `.env.example` and `ADR-009`). Full request/r
 | **Q&A & Bid** | `POST /tenders/{id}/questions`, `POST/GET /tenders/{id}/proposals`, `PATCH /proposals/{id}` |
 | **Reports & Deadlines** | `GET /tenders/{id}/report`, `GET /tenders/{id}/report/export`, `GET/POST /tenders/{id}/deadlines`, `PATCH /deadlines/{id}` |
 | **Health** | `GET /health` |
+| **Compliance & Evidence (Phase 8)** | `GET /api/v1/requirements/{id}/candidates`, `GET/POST /api/v1/requirements/{id}/evidence`, `DELETE /api/v1/requirements/{id}/evidence/{link_id}`, `PUT /api/v1/requirements/{id}/compliance`, `GET /api/v1/requirements/{id}/audit-history`, `GET /api/v1/tenders/{id}/compliance`, `PATCH /api/v1/company/documents/{id}/validity` |

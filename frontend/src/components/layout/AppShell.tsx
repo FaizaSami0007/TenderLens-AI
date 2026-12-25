@@ -61,7 +61,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Compliance Center",
         to: "/compliance",
         icon: ShieldCheck,
-        upcomingPhase: "P8",
       },
       { label: "Bid Workspace", to: "/bid-workspace", icon: FileEdit, upcomingPhase: "P10" },
       { label: "Deadlines", to: "/deadlines", icon: CalendarClock, upcomingPhase: "P10" },

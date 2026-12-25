@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, get_current_auth, require_roles
 from app.db.session import get_db
+from app.schemas.compliance import CompanyDocumentValidityUpdate
 from app.schemas.documents import (
     CompanyDocumentListResponse,
     CompanyDocumentResponse,
@@ -21,6 +22,7 @@ from app.services.documents.document_service import (
     reprocess_company_document,
     upload_company_document,
 )
+from app.services.matching.compliance_service import update_company_document_validity
 
 router = APIRouter()
 
@@ -104,6 +106,26 @@ def reprocess_document(
     """Re-run deterministic PyMuPDF extraction on a preserved company document."""
     doc = reprocess_company_document(
         db, company_id=auth.company_id, document_id=document_id
+    )
+    return CompanyDocumentResponse.model_validate(doc, from_attributes=True)
+
+
+@router.patch("/{document_id}/validity", response_model=CompanyDocumentResponse)
+def update_document_validity(
+    document_id: uuid.UUID,
+    payload: CompanyDocumentValidityUpdate,
+    auth: AuthContext = Depends(
+        require_roles("Company Admin", "Tender Officer", "Reviewer")
+    ),
+    db: Session = Depends(get_db),
+) -> CompanyDocumentResponse:
+    """Update issue/expiry/authority metadata and distinguish user-supplied vs verified dates."""
+    doc = update_company_document_validity(
+        db,
+        company_id=auth.company_id,
+        document_id=document_id,
+        reviewer_id=auth.user.id,
+        payload=payload,
     )
     return CompanyDocumentResponse.model_validate(doc, from_attributes=True)
 

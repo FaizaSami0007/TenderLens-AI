@@ -30,6 +30,12 @@ class CompanyDocumentResponse(BaseModel):
     document_type: str
     issue_date: date | None = None
     expiry_date: date | None = None
+    issuing_authority: str | None = None
+    document_reference_no: str | None = None
+    verification_notes: str | None = None
+    expiry_date_source: str = "user_supplied"
+    expiry_verified_by: uuid.UUID | None = None
+    expiry_verified_at: datetime | None = None
     status: str
     processing_status: str
     page_count: int
