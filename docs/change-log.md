@@ -15,6 +15,7 @@
 | 0.9.0 | 2026-12-25 | Phase 8 Evidence Matching & Compliance Center: Alembic 0005, deterministic candidate matcher, BR-004/BR-005 compliance service, append-only `compliance_audit_history`, Compliance Center UI & tests | Phase 8 Compliance |
 | 0.10.0 | 2026-12-25 | Phase 9 Source-Grounded Tender Assistant & Retrieval-Augmented Q&A: Alembic 0006, `DocumentChunker`, PostgreSQL `tsvector` retrieval, `SourceCitationValidator`, `tender_qa_v1` prompt, Tender Assistant UI & tests | Phase 9 Assistant & RAG |
 | 0.11.0 | 2026-12-25 | Phase 10 Bid Preparation & Proposal Drafting: Alembic 0007, 13-section deterministic drafting, Compliance Response Matrix, immutable versioning/restore, OOXML `.docx` export, Proposal Workspace UI & tests | Phase 10 Proposals |
+| 0.11.1 | 2026-12-26 | Phase 11 System-Wide QA & Release Readiness: E2E/IDOR/DOCX/latency verification (`test_phase11_qa.py`), Vitest timeout stabilization (`DEF-P11-01`/`02`), 33/33 pytest, 24/24 Vitest & QA reports | Phase 11 QA |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

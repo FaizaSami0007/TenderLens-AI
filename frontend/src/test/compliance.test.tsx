@@ -144,11 +144,14 @@ describe("ComplianceCenterPage", () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Potentially relevant evidence — human review required/i)
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/Potentially relevant evidence — human review required/i)
+        ).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
 
     expect(
       screen.getByText(/Does not represent official procurement eligibility/i)

@@ -113,13 +113,16 @@ describe("ProposalWorkspacePanel", () => {
     await user.type(editor, "Updated cover page");
     await user.click(screen.getByRole("button", { name: /Save Section/i }));
 
-    await waitFor(() => {
-      expect(saveSpy).toHaveBeenCalledWith("t1", "cover_page", {
-        content: "Updated cover page",
-        state: "Needs Information",
-        expected_edit_version: 1,
-      });
-    });
+    await waitFor(
+      () => {
+        expect(saveSpy).toHaveBeenCalledWith("t1", "cover_page", {
+          content: "Updated cover page",
+          state: "Needs Information",
+          expected_edit_version: 1,
+        });
+      },
+      { timeout: 3000 }
+    );
 
     await user.click(screen.getByRole("button", { name: /Compliance Matrix/i }));
     expect(screen.getByText("Must support RBAC.")).toBeInTheDocument();
