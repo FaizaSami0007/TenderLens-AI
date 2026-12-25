@@ -1,14 +1,16 @@
 """Pytest fixtures with isolated PostgreSQL test-database detection."""
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
-from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
 
@@ -31,6 +33,18 @@ PG_SKIP_REASON = (
 )
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _migrate_test_db() -> None:
+    """Ensure dedicated TEST_DATABASE_URL is migrated to head via Alembic."""
+    if not PG_TEST_AVAILABLE:
+        return
+    backend_dir = Path(__file__).resolve().parents[1]
+    alembic_cfg = Config(str(backend_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(backend_dir / "migrations"))
+    alembic_cfg.set_main_option("sqlalchemy.url", get_settings().TEST_DATABASE_URL)
+    command.upgrade(alembic_cfg, "head")
+
+
 @pytest.fixture()
 def pg_session() -> Generator[Session, None, None]:
     """Provide an isolated PostgreSQL session that rolls back after each test."""
@@ -39,14 +53,21 @@ def pg_session() -> Generator[Session, None, None]:
 
     settings = get_settings()
     eng = create_engine(settings.TEST_DATABASE_URL, pool_pre_ping=True)
-    Base.metadata.create_all(bind=eng)
-    testing_session = sessionmaker(bind=eng, autocommit=False, autoflush=False)
+    conn = eng.connect()
+    trans = conn.begin()
+    testing_session = sessionmaker(
+        bind=conn,
+        autocommit=False,
+        autoflush=False,
+        join_transaction_mode="create_savepoint",
+    )
     db = testing_session()
     try:
         yield db
     finally:
-        db.rollback()
         db.close()
+        trans.rollback()
+        conn.close()
         eng.dispose()
 
 

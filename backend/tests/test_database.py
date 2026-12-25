@@ -62,6 +62,7 @@ def test_alembic_live_upgrade_and_downgrade() -> None:
     db_url = get_settings().TEST_DATABASE_URL
     alembic_cfg.set_main_option("sqlalchemy.url", db_url)
 
+    command.downgrade(alembic_cfg, "base")
     command.upgrade(alembic_cfg, "head")
     command.downgrade(alembic_cfg, "base")
     command.upgrade(alembic_cfg, "head")

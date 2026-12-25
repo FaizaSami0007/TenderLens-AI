@@ -8,6 +8,8 @@
 | 0.3.0 | 2026-12-25 | Phase 2 HCI, UX, Design System, 20 screen specs, 12 wireframes, responsive/accessibility specs & usability test plan | Phase 2 Design |
 | 0.4.0 | 2026-12-25 | Phase 3 System Architecture, 10 ADRs, 16-table PostgreSQL schema, ERD, indexing, API contracts, security, threat model & deployment roadmap | Phase 3 Architecture |
 | 0.5.0 | 2026-12-25 | Phase 4 Backend Foundation: FastAPI app, Pydantic Settings, 16 SQLAlchemy models, Alembic 0001 migration, Argon2id/JWT auth, tenant isolation, tests & docs | Phase 4 Backend |
+| 0.5.1 | 2026-12-25 | Phase 4A Closure: PostgreSQL 17 recovery, live Alembic verification on tenderlens/tenderlens_test, 16/16 pytest passing | Phase 4A Closure |
+| 0.6.0 | 2026-12-25 | Phase 5 Frontend Foundation: Vite/React/TS/Tailwind, Navy/Teal design system, AppShell, Auth UI, Dashboard, Company Profile & 14 Vitest tests | Phase 5 Frontend |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

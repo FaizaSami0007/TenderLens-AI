@@ -29,7 +29,7 @@ TenderLens AI is a decision-support application concept for small and medium IT/
 ## Repository map
 - `docs/`: project charter, SRS, project plan, architecture, HCI, AI design, implementation, QA, deployment and academic report.
 - `prompts/`: versioned prompt specifications.
-- `frontend/`: frontend application scaffold and implementation notes.
+- `frontend/`: React + TypeScript + Vite + Tailwind CSS foundation (Design System, App Shell, Auth UI, Dashboard, Company Profile, Vitest suite).
 - `backend/`: FastAPI backend foundation (16 SQLAlchemy models, Alembic migrations, Argon2id/JWT auth, tenant isolation, `/api/v1/health`).
 - `tests/`: test strategy and starter test locations.
 - `sample-data/`: synthetic sample data and test-document guidance.
