@@ -1,6 +1,6 @@
 # Data Dictionary — Conceptual & Logical Baseline
 
-> Phase 1 conceptual data model. Final SQL types, indexes, and Alembic migrations will be implemented in Phase 3/4.
+> Phase 1 conceptual data model. Authoritative Phase 3 PostgreSQL schema (16 tables including `document_pages`, `document_chunks`, and `analysis_jobs`), ERD, and indexing strategy are finalized in [database-design.md](../04-system-design/database-design.md) and [erd.md](../04-system-design/erd.md).
 
 ## 1. Ownership & Isolation Boundary
 Every tenant-scoped entity (`CompanyDocument`, `CompanyProject`, `Tender`, `TenderDocument`, `TenderRequirement`, `RequirementEvidence`, `ComplianceResult`, `ProposalDraft`, `TenderDeadline`, `AIAnalysisHistory`) is owned by a `company_id` (directly or via FK to `Tender` / `Company`) to enforce strict workspace isolation (`BR-001`).

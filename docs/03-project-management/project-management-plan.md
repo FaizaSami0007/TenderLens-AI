@@ -27,7 +27,7 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G0 — Phase 0 baseline:** repository audited, environment recorded, security & governance baselines established.
 - **G1 — Scope & SRS approved:** charter, finalized SRS, MVP scope, use cases, business rules, and RTM reviewed (Phase 1 deliverable).
 - **G2 — UX & HCI design approved:** design system, IA, 20 screen specs, 12 wireframes, responsive/accessibility specs, and usability test plan reviewed (Phase 2 deliverable).
-- **G3 — Architecture approved:** ERD, API contracts and security boundaries reviewed.
+- **G3 — Architecture approved:** 10 ADRs, 16-entity ERD/PostgreSQL schema, `/api/v1` contracts, security & threat model reviewed (Phase 3 deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.

@@ -16,14 +16,12 @@
 | D-012 | 2026-12-25 | Standardize API base path to `/api/v1` across `.env.example` and `api-specification.md` | Resolves Phase 0 `/api` vs `/api/v1` inconsistency | Accepted |
 | D-013 | 2026-12-25 | Add `--color-info` (`#2563EB`) and `--color-teal-700` (`#11706A`) to Navy/Teal palette | Distinguish AI-candidate tags from `Matched` state and provide accessible hover/button contrast | Proposed |
 | D-014 | 2026-12-25 | Keep optional Tender Comparison (`SCR-OPT-01`) as secondary action in Tender Library, not in primary sidebar | Prevents sidebar overcrowding and protects MVP focus | Proposed |
+| D-015 | 2026-12-25 | Phase 3 ADRs (`ADR-001`–`ADR-010`): Modular monolith, JWT+HttpOnly refresh, PG-backed `analysis_jobs`, PG `tsvector` (defer `pgvector`), PyMuPDF+Gemini OCR fallback, `gemini-2.5-flash` (`google-genai` configurable), `StorageAdapter` (Local/S3-R2), `/api/v1` REST, Alembic | Complete implementation-ready technical baseline grounded in official docs | Proposed |
 
-## Decisions Requiring Human Confirmation (Deferred to Phase 3 Architecture / Design)
-1. **Gemini Model ID:** Select and verify target `GEMINI_MODEL` before AI integration.
-2. **OCR Fallback Engine:** Select OCR tool (e.g., Tesseract, PaddleOCR, or Gemini multimodal) after testing `sample-data/scanned-tender/`.
-3. **Retrieval Architecture:** Confirm whether `pgvector` is required for Tender Q&A (`FR-QA-001`).
-4. **Auth & Session Strategy:** Confirm JWT vs HTTP-only cookies and single-user vs multi-user MVP scope.
-5. **Background Job Runner:** Confirm async job execution mechanism for `Queued` tender analysis (`BackgroundTasks` vs worker queue).
-6. **Production Private Object Storage:** Select S3-compatible / R2 / managed storage provider for Render deployment.
-7. **Quantitative NFR Targets:** Confirm `[Proposed]` targets in `non-functional-requirements.md` (API latency, max 150 pages / 20 MB, >= 8 char password).
+## Decisions Requiring Human Confirmation (Before Phase 4 Implementation)
+1. **Approve Phase 3 ADRs (`ADR-001`–`ADR-010`)** at Milestone Gate `G3`.
+2. **Confirm `GEMINI_MODEL` default (`gemini-2.5-flash`)** and verify `GEMINI_API_KEY` quota/billing before Phase 7.
+3. **Confirm production private storage provider** (Cloudflare R2 vs AWS S3) before Phase 12.
+4. **Confirm `[Proposed]` quantitative NFR targets** in `non-functional-requirements.md`.
 
 Update status to Accepted/Rejected only after review.

@@ -1,42 +1,14 @@
-# API Specification — Draft
+# API Specification — Endpoint Index
 
-Base path: `/api/v1`
+Base path: `/api/v1` (aligned with `.env.example` and `ADR-009`). Full request/response schemas, status codes, pagination, and error envelopes are defined in [api-contracts.md](api-contracts.md).
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/auth/register` | Create account |
-| POST | `/auth/login` | Authenticate |
-| POST | `/auth/logout` | Terminate session |
-| GET | `/auth/me` | Current user identity, role & company |
-| GET | `/company/profile` | Read company profile |
-| PUT | `/company/profile` | Update company profile |
-| POST | `/company/documents` | Upload company evidence |
-| GET | `/company/documents` | List/search company evidence |
-| PATCH | `/company/documents/{document_id}` | Update metadata or review/verify status |
-| POST | `/tenders` | Create tender workspace |
-| GET | `/tenders` | List/search tenders |
-| GET | `/tenders/compare` | Compare 2–4 tenders (Could) |
-| GET | `/tenders/{tender_id}` | Tender details |
-| POST | `/tenders/{tender_id}/documents` | Upload tender PDF |
-| POST | `/tenders/{tender_id}/analyze` | Start analysis job |
-| GET | `/tenders/{tender_id}/jobs/{job_id}` | Poll analysis job status |
-| GET | `/tenders/{tender_id}/requirements` | List extracted requirements |
-| PATCH | `/requirements/{requirement_id}` | Review/edit/confirm/reject requirement |
-| POST | `/tenders/{tender_id}/match` | Run evidence matching |
-| POST | `/requirements/{requirement_id}/evidence` | Manually link evidence / override status |
-| GET | `/tenders/{tender_id}/compliance` | Get compliance checklist & completeness |
-| GET | `/tenders/{tender_id}/deadlines` | List tender deadlines & milestones |
-| POST | `/tenders/{tender_id}/deadlines` | Create/confirm deadline |
-| PATCH | `/deadlines/{deadline_id}` | Update/confirm deadline |
-| POST | `/tenders/{tender_id}/questions` | Ask source-grounded question |
-| POST | `/tenders/{tender_id}/proposals` | Create/edit proposal draft |
-| GET | `/tenders/{tender_id}/report` | Generate/get report |
-| GET | `/tenders/{tender_id}/report/export` | Export downloadable report (Should) |
-
-## API conventions
-- Use JSON for normal request/response bodies and multipart upload for files.
-- Return consistent error objects with a safe message and request ID.
-- Validate input at API boundaries.
-- Enforce authentication and company-level authorization on every protected endpoint.
-- Long-running analysis should return a job identifier and expose processing status.
-- Do not return internal stack traces or provider secrets.
+| Module | Endpoints |
+|---|---|
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password-reset` |
+| **Company** | `GET/PUT /company/profile`, `POST /company/projects`, `POST/GET /company/documents`, `PATCH /company/documents/{id}`, `GET /company/documents/{id}/download` |
+| **Tenders** | `POST/GET /tenders`, `GET/PATCH/DELETE /tenders/{id}`, `POST /tenders/{id}/documents`, `GET /tenders/compare` *(Could)* |
+| **Analysis** | `POST /tenders/{id}/analyze`, `GET /tenders/{id}/jobs/{job_id}`, `GET /tenders/{id}/requirements`, `PATCH /requirements/{id}` |
+| **Matching & Compliance** | `POST /tenders/{id}/match`, `POST /requirements/{id}/evidence`, `DELETE /requirements/{id}/evidence/{link_id}`, `GET /tenders/{id}/compliance` |
+| **Q&A & Bid** | `POST /tenders/{id}/questions`, `POST/GET /tenders/{id}/proposals`, `PATCH /proposals/{id}` |
+| **Reports & Deadlines** | `GET /tenders/{id}/report`, `GET /tenders/{id}/report/export`, `GET/POST /tenders/{id}/deadlines`, `PATCH /deadlines/{id}` |
+| **Health** | `GET /health` |

@@ -1,55 +1,98 @@
 # 04 — System Architecture
 
-## 1. Architecture style
-A modular monolith is recommended for the initial release. Keep clear module boundaries without introducing microservice operational complexity.
+## 1. Architecture Style
+TenderLens AI uses a **Modular Monolith** (`ADR-001`): a React/TypeScript SPA (`Vercel`), a single FastAPI backend (`Render`), PostgreSQL (`ADR-004`), and private S3-compatible storage (`ADR-008`).
 
-## 2. Logical architecture
+## 2. Mermaid Architecture Diagrams
+
+### 2.1 System Context
 ```mermaid
-flowchart TD
-    U[User] --> FE[React + TypeScript Frontend]
-    FE --> API[FastAPI Backend]
-    API --> AUTH[Authentication & Authorization]
-    API --> DB[(PostgreSQL)]
-    API --> FS[Private File Storage]
-    API --> DOC[Document Processing Service]
-    DOC --> PDF[PDF Text Extraction / OCR]
-    DOC --> AI[Gemini AI Service]
-    AI --> VAL[Structured Output Validation]
-    VAL --> REQ[Requirement Repository]
-    API --> MATCH[Evidence Matching & Compliance Service]
-    MATCH --> DB
-    API --> RAG[Retrieval / Tender Q&A]
-    RAG --> DB
-    RAG --> AI
-    API --> REP[Report & Proposal Service]
+flowchart LR
+    User([SME IT User: Admin / Officer / Reviewer]) -->|HTTPS| Web[TenderLens AI Web App]
+    Web -->|REST JSON /api/v1| API[FastAPI Modular Monolith]
+    API -->|SQL| DB[(PostgreSQL)]
+    API -->|Private S3 / Local| Storage[(Private Document Storage)]
+    API -->|HTTPS Server-Side| Gemini[[Google Gemini API]]
 ```
 
-## 3. Backend module boundaries
-- `auth`: identity, sessions/tokens and authorization.
-- `companies`: company profile and projects.
-- `documents`: upload validation, storage and metadata.
-- `tenders`: tender lifecycle and document metadata.
-- `extraction`: PDF text/OCR and page mapping.
-- `ai`: provider adapter, prompt registry and schema validation.
-- `matching`: deterministic evidence linking and review status.
-- `retrieval`: chunking, embeddings and source-grounded retrieval.
-- `reports`: report assembly and export.
+### 2.2 High-Level Component Architecture
+```mermaid
+flowchart TD
+    FE[React + TypeScript + Vite + Tailwind + shadcn/ui] -->|JWT Bearer + Refresh Cookie| GW[FastAPI Router / Auth Middleware]
+    GW --> ModAuth[Auth & Tenant Guard]
+    GW --> ModComp[Companies & Evidence]
+    GW --> ModTend[Tenders & Deadlines]
+    GW --> ModJob[Background Job Runner]
+    ModJob --> ModExt[PyMuPDF + OCR Extractor]
+    ModJob --> ModAI[Gemini AI & Schema Validator]
+    GW --> ModMatch[Evidence Matching & Compliance]
+    GW --> ModRAG[Retrieval & Tender Q&A]
+    GW --> ModRep[Proposal & Report Service]
+    ModAuth & ModComp & ModTend & ModJob & ModMatch & ModRAG & ModRep --> DB[(PostgreSQL)]
+    ModComp & ModTend & ModExt --> Store[StorageAdapter]
+    ModAI & ModRAG --> Gemini[[Gemini API]]
+```
 
-## 4. Data flow
-1. User uploads a PDF.
-2. Backend validates file type, size and access.
-3. File is stored privately and checksum/metadata recorded.
-4. Extraction service produces page-aware text.
-5. AI service extracts candidate structured requirements.
-6. Backend validates schema and attaches source references.
-7. User reviews and corrects extracted requirements.
-8. Matching service compares requirements with company evidence.
-9. User reviews matches/gaps/uncertainties.
-10. Report and draft services generate editable outputs from reviewed data.
+### 2.3 Backend Module Architecture
+```text
+backend/app/
+  api/v1/          # Thin HTTP routers, request validation, AuthZ dependencies
+  core/            # Config, security, JWT/Argon2, logging redaction, request IDs
+  db/              # SQLAlchemy 2.x engine, session, base, Alembic integration
+  models/          # 16 PostgreSQL ORM models with company_id ownership
+  schemas/         # Pydantic v2 request/response & AI structured output schemas
+  services/
+    documents/     # Magic-byte/size validation & StorageAdapter (Local / S3)
+    extraction/    # PyMuPDF page extractor + low-text OCR fallback
+    ai/            # google-genai adapter, prompt registry, Pydantic validator
+    matching/      # Conservative matching engine & compliance completeness
+    retrieval/     # Page-aware chunker & PostgreSQL tsvector retriever
+    reports/       # Proposal draft grounding & report assembler/exporter
+```
 
-## 5. Security boundaries
-- Browser never receives the Gemini API key.
-- Backend validates every resource access against company/workspace ownership.
-- Files are not served from a public static directory.
-- AI provider requests contain only necessary content.
-- Logs must not expose secrets or unnecessary sensitive document content.
+### 2.4 Document-Processing Workflow
+```mermaid
+flowchart LR
+    U[Upload PDF] --> V{Valid PDF & <= 20MB?}
+    V -- No --> E1[Reject 400/413]
+    V -- Yes --> S[Store Privately + SHA-256]
+    S --> P[PyMuPDF Page Extraction]
+    P --> L{Page text < 50 chars?}
+    L -- Yes --> O[OCR Fallback + ocr_used=true]
+    L -- No --> C[Save document_pages & document_chunks]
+    O --> C
+```
+
+### 2.5 AI Analysis Workflow
+```mermaid
+flowchart TD
+    J[Create analysis_jobs: Queued] --> EX[Extracting Pages]
+    EX --> AN[Gemini Structured Extraction: Analyzing]
+    AN --> VAL{Pydantic Schema Valid?}
+    VAL -- No --> RT{Retries left?}
+    RT -- Yes --> AN
+    RT -- No --> FL[Mark Job Failed + Preserve PDF]
+    VAL -- Yes --> SV[Persist tender_requirements + ai_analysis_history]
+    SV --> OK[Mark Job Completed: Ready for Review]
+```
+
+### 2.6 Deployment Architecture
+```mermaid
+flowchart LR
+    Browser[User Browser] -->|HTTPS| Vercel[Vercel: React SPA]
+    Vercel -->|HTTPS /api/v1| Render[Render: FastAPI + Uvicorn]
+    Render -->|TLS| PG[(Managed PostgreSQL)]
+    Render -->|TLS| R2[(Private S3 / R2 Bucket)]
+    Render -->|TLS + GEMINI_API_KEY| Gemini[[Google Gemini API]]
+```
+
+## 3. Component Responsibilities & Boundaries
+| Component | Responsibility | Inputs | Outputs | Failure Behavior | Security Boundary |
+|---|---|---|---|---|---|
+| **Auth & Tenant Guard** | JWT/Argon2 auth & `company_id` enforcement | Credentials, Bearer token | `CurrentUser(user_id, company_id, role)` | `401` / `403` generic error | Never leaks user existence or cross-tenant data |
+| **Document Service** | Validate & store PDFs/evidence | Multipart upload | `storage_key`, `checksum_sha256` | Rejects corrupt/oversized files | Magic-byte check; private non-public storage |
+| **Extraction Service** | Page-aware text + OCR fallback | Private PDF bytes | `document_pages` with `page_no` | Marks job `Failed`, retains file | Treats PDF as untrusted data |
+| **AI Service** | Versioned prompt calls + Pydantic validation | Untrusted page text | Validated `TenderRequirement`s | Bounded retry → `Failed` | Server-only `GEMINI_API_KEY`; prompt-injection guard |
+| **Matching Service** | Conservative evidence comparison | Requirements + Company evidence | `Needs Verification` / `Gap Identified` | Never auto-sets `Matched` | Enforces `BR-004` & `BR-005` deterministically |
+| **Retrieval & Q&A** | Chunk search + grounded answers | User question, `tender_id` | Answer + page citations | Explicit "Not found" refusal | Scoped to single `company_id` & `tender_id` |
+| **Report & Proposal** | Assemble drafts & reports | Reviewed DB records | Markdown/PDF report, `ProposalDraft` | Safe error without data loss | Inserts `[MISSING: ...]` placeholders; disclaimers |
