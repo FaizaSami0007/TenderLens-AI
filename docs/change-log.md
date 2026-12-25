@@ -7,6 +7,7 @@
 | 0.2.0 | 2026-12-25 | Phase 1 SRS finalization: FRs, NFRs, UCs, BRs, personas, stakeholders, RTM, error handling, MVP scope, data dictionary & API alignment | Phase 1 Requirements |
 | 0.3.0 | 2026-12-25 | Phase 2 HCI, UX, Design System, 20 screen specs, 12 wireframes, responsive/accessibility specs & usability test plan | Phase 2 Design |
 | 0.4.0 | 2026-12-25 | Phase 3 System Architecture, 10 ADRs, 16-table PostgreSQL schema, ERD, indexing, API contracts, security, threat model & deployment roadmap | Phase 3 Architecture |
+| 0.5.0 | 2026-12-25 | Phase 4 Backend Foundation: FastAPI app, Pydantic Settings, 16 SQLAlchemy models, Alembic 0001 migration, Argon2id/JWT auth, tenant isolation, tests & docs | Phase 4 Backend |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

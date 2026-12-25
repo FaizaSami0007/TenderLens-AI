@@ -17,6 +17,7 @@
 | D-013 | 2026-12-25 | Add `--color-info` (`#2563EB`) and `--color-teal-700` (`#11706A`) to Navy/Teal palette | Distinguish AI-candidate tags from `Matched` state and provide accessible hover/button contrast | Proposed |
 | D-014 | 2026-12-25 | Keep optional Tender Comparison (`SCR-OPT-01`) as secondary action in Tender Library, not in primary sidebar | Prevents sidebar overcrowding and protects MVP focus | Proposed |
 | D-015 | 2026-12-25 | Phase 3 ADRs (`ADR-001`–`ADR-010`): Modular monolith, JWT+HttpOnly refresh, PG-backed `analysis_jobs`, PG `tsvector` (defer `pgvector`), PyMuPDF+Gemini OCR fallback, `gemini-2.5-flash` (`google-genai` configurable), `StorageAdapter` (Local/S3-R2), `/api/v1` REST, Alembic | Complete implementation-ready technical baseline grounded in official docs | Proposed |
+| D-016 | 2026-12-25 | Phase 4 minimum ADR-002 auth implementation: JWT Bearer (`60m`) + `HttpOnly` refresh cookie + `users.token_version` logout revocation | Enables secure Phase 4 backend auth & tenant isolation without locking ADR-002 permanently | Proposed |
 
 ## Decisions Requiring Human Confirmation (Before Phase 4 Implementation)
 1. **Approve Phase 3 ADRs (`ADR-001`–`ADR-010`)** at Milestone Gate `G3`.

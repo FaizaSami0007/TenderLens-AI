@@ -1,0 +1,44 @@
+"""Configuration and secret-protection tests."""
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+
+
+def test_default_dev_settings_load() -> None:
+    """Development settings load with safe defaults and /api/v1 prefix."""
+    settings = Settings(_env_file=None)
+    assert settings.APP_NAME == "TenderLens AI"
+    assert settings.API_V1_PREFIX == "/api/v1"
+    assert settings.APP_ENV == "development"
+
+
+def test_production_rejects_default_secret() -> None:
+    """Production environment must fail fast when JWT_SECRET_KEY is insecure."""
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, APP_ENV="production")
+
+
+def test_production_rejects_debug_true() -> None:
+    """Production environment must fail fast when DEBUG is enabled."""
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            DEBUG=True,
+            JWT_SECRET_KEY="a" * 40,
+        )
+
+
+def test_secrets_masked_in_serialization() -> None:
+    """JWT_SECRET_KEY and GEMINI_API_KEY must never appear in str/repr output."""
+    raw_secret = "super-secret-jwt-value-for-testing-only-12345"
+    settings = Settings(
+        _env_file=None,
+        JWT_SECRET_KEY=raw_secret,
+        GEMINI_API_KEY="AIzaFakeKey12345",
+    )
+    assert raw_secret not in repr(settings)
+    assert raw_secret not in str(settings.model_dump())
+    assert "AIzaFakeKey12345" not in repr(settings)

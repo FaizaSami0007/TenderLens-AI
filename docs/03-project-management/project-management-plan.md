@@ -28,6 +28,7 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G1 — Scope & SRS approved:** charter, finalized SRS, MVP scope, use cases, business rules, and RTM reviewed (Phase 1 deliverable).
 - **G2 — UX & HCI design approved:** design system, IA, 20 screen specs, 12 wireframes, responsive/accessibility specs, and usability test plan reviewed (Phase 2 deliverable).
 - **G3 — Architecture approved:** 10 ADRs, 16-entity ERD/PostgreSQL schema, `/api/v1` contracts, security & threat model reviewed (Phase 3 deliverable).
+- **G4 — Backend foundation:** FastAPI, 16 SQLAlchemy models, Alembic migration, Argon2id/JWT auth, tenant isolation & health endpoint verified (Phase 4 deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.

@@ -1,0 +1,16 @@
+[project]
+name = "tenderlens-ai-backend"
+version = "0.4.0"
+description = "TenderLens AI Backend Modular Monolith (FastAPI + SQLAlchemy 2.x + PostgreSQL)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
