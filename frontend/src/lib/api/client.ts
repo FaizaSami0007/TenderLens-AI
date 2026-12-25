@@ -1,8 +1,11 @@
 import type {
   ApiErrorEnvelope,
+  CompanyDocument,
+  CompanyDocumentListResponse,
   CompanyProfile,
   CompanyProfileUpdatePayload,
   CurrentUser,
+  DocumentPage,
   HealthResponse,
   LoginPayload,
   RegisterPayload,
@@ -78,7 +81,8 @@ async function request<T>(
 ): Promise<T> {
   const { skipAuthHandler = false, headers, ...rest } = options;
   const mergedHeaders = new Headers(headers);
-  if (!mergedHeaders.has("Content-Type") && rest.body) {
+  const isFormData = typeof FormData !== "undefined" && rest.body instanceof FormData;
+  if (!mergedHeaders.has("Content-Type") && rest.body && !isFormData) {
     mergedHeaders.set("Content-Type", "application/json");
   }
   if (inMemoryAccessToken) {
@@ -163,5 +167,36 @@ export const apiClient = {
     request<CompanyProfile>("/company/profile", {
       method: "PUT",
       body: JSON.stringify(payload),
+    }),
+
+  listCompanyDocuments: (page = 1, pageSize = 20) =>
+    request<CompanyDocumentListResponse>(
+      `/company/documents?page=${page}&page_size=${pageSize}`,
+      { method: "GET" }
+    ),
+
+  uploadCompanyDocument: (file: File, documentType: string) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("document_type", documentType);
+    return request<CompanyDocument>("/company/documents", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  getCompanyDocumentPages: (documentId: string) =>
+    request<DocumentPage[]>(`/company/documents/${documentId}/pages`, {
+      method: "GET",
+    }),
+
+  reprocessCompanyDocument: (documentId: string) =>
+    request<CompanyDocument>(`/company/documents/${documentId}/reprocess`, {
+      method: "POST",
+    }),
+
+  deleteCompanyDocument: (documentId: string) =>
+    request<void>(`/company/documents/${documentId}`, {
+      method: "DELETE",
     }),
 };

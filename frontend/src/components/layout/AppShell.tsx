@@ -51,7 +51,6 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Company Documents",
         to: "/company/documents",
         icon: FileCheck2,
-        upcomingPhase: "P6",
       },
     ],
   },

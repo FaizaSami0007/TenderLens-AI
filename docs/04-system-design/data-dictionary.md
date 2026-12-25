@@ -7,11 +7,11 @@ Authoritative Phase 3 logical data dictionary aligned 1:1 with [database-design.
 | 1 | `users` | Account identity | `id`, `full_name`, `email`, `password_hash`, `is_active`, `token_version` |
 | 2 | `companies` | Workspace & profile | `id`, `name`, `registration_no`, `tax_no`, `address`, `services`, `team_summary` |
 | 3 | `company_memberships` | User-company RBAC link | `id`, `user_id`, `company_id`, `role`, `is_active` |
-| 4 | `company_documents` | Evidence file metadata | `id`, `company_id`, `filename`, `storage_key`, `checksum_sha256`, `document_type`, `issue_date`, `expiry_date`, `status` |
+| 4 | `company_documents` | Evidence file metadata & extraction state | `id`, `company_id`, `filename`, `storage_key`, `checksum_sha256`, `document_type`, `issue_date`, `expiry_date`, `status`, `processing_status`, `page_count`, `extracted_page_count`, `ocr_required_page_count`, `extracted_at` |
 | 5 | `company_projects` | Past performance | `id`, `company_id`, `title`, `client`, `scope`, `value_amount`, `currency`, `completion_date`, `description` |
 | 6 | `tenders` | Tender workspace | `id`, `company_id`, `title`, `reference_no`, `authority`, `jurisdiction`, `category`, `submission_deadline`, `status`, `created_by` |
-| 7 | `tender_documents` | Uploaded tender PDF | `id`, `tender_id`, `company_id`, `storage_key`, `filename`, `checksum_sha256`, `page_count`, `ocr_used` |
-| 8 | `document_pages` | Page-aware text | `id`, `tender_document_id`, `company_id`, `page_no`, `raw_text`, `ocr_used`, `char_count` |
+| 7 | `tender_documents` | Uploaded tender PDF & extraction state | `id`, `tender_id`, `company_id`, `storage_key`, `filename`, `checksum_sha256`, `mime_type`, `page_count`, `ocr_used`, `processing_status`, `extracted_page_count`, `ocr_required_page_count`, `extracted_at` |
+| 8 | `document_pages` | Page-aware text (tender or company doc) | `id`, `tender_document_id`, `company_document_id`, `company_id`, `page_no`, `raw_text`, `ocr_used`, `char_count`, `extraction_status`, `error_message` |
 | 9 | `document_chunks` | Searchable RAG chunks | `id`, `tender_document_id`, `tender_id`, `company_id`, `chunk_index`, `page_no`, `section_ref`, `content`, `search_vector` |
 | 10 | `analysis_jobs` | Async job state | `id`, `tender_id`, `tender_document_id`, `company_id`, `status`, `progress_pct`, `current_stage`, `error_code`, `error_message` |
 | 11 | `tender_requirements` | Extracted requirement | `id`, `tender_id`, `company_id`, `category`, `requirement_text`, `mandatory`, `page_no`, `section_ref`, `source_quote`, `confidence`, `review_status` |

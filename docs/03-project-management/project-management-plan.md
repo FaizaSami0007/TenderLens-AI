@@ -30,6 +30,7 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G3 — Architecture approved:** 10 ADRs, 16-entity ERD/PostgreSQL schema, `/api/v1` contracts, security & threat model reviewed (Phase 3 deliverable).
 - **G4 — Backend foundation (Closed — PASS):** FastAPI, 16 SQLAlchemy models, live PostgreSQL 17 Alembic migration, Argon2id/JWT auth, tenant isolation & 16/16 pytest verified (Phase 4 / 4A deliverable).
 - **G4b — Frontend foundation (Closed — PASS):** React/TS/Vite, Design System, AppShell, Auth UI, Dashboard, Company Profile & 14/14 Vitest + build verified (Phase 5 deliverable).
+- **G4c — Document management & PDF extraction (Closed — PASS):** StorageAdapter, PDF validation, PyMuPDF 1-based page extraction, Alembic 0002, Company Documents UI & 22/22 pytest + 18/18 Vitest verified (Phase 6 deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.

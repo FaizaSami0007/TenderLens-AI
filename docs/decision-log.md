@@ -20,6 +20,7 @@
 | D-016 | 2026-12-25 | Phase 4 minimum ADR-002 auth implementation: JWT Bearer (`60m`) + `HttpOnly` refresh cookie + `users.token_version` logout revocation | Enables secure Phase 4 backend auth & tenant isolation without locking ADR-002 permanently | Proposed |
 | D-017 | 2026-12-25 | Implement frontend in existing `frontend/` directory rather than `apps/web/` | Preserves starter repository layout without duplicating directories | Accepted |
 | D-018 | 2026-12-25 | Store JWT access token strictly in memory in frontend; redirect to `/login` on expiry/reload until `/auth/refresh` is added | Avoids insecure `localStorage` token storage and avoids inventing an unimplemented refresh endpoint | Accepted |
+| D-019 | 2026-12-25 | Extend `document_pages` with nullable `company_document_id` + XOR check constraint and synchronous PyMuPDF extraction (`< 50` chars + visual = `ocr_required`) | Reuses existing schema without duplicate page tables and avoids unapproved background queue/OCR providers | Accepted |
 
 ## Decisions Requiring Human Confirmation (Before Phase 4 Implementation)
 1. **Approve Phase 3 ADRs (`ADR-001`–`ADR-010`)** at Milestone Gate `G3`.

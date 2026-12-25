@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { RegisterPage } from "@/features/auth/RegisterPage";
+import { CompanyDocumentsPage } from "@/features/company/CompanyDocumentsPage";
 import { CompanyProfilePage } from "@/features/company/CompanyProfilePage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { HelpPage } from "@/features/settings/HelpPage";
@@ -50,16 +51,7 @@ export function AppRouter() {
               />
             }
           />
-          <Route
-            path="/company/documents"
-            element={
-              <ModulePlaceholderPage
-                title="Company Documents"
-                phaseLabel="Planned for Phase 6"
-                description="Private company evidence upload, expiry tracking, and verification lifecycle will be enabled in Phase 6."
-              />
-            }
-          />
+          <Route path="/company/documents" element={<CompanyDocumentsPage />} />
           <Route
             path="/compliance"
             element={
