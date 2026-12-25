@@ -1,4 +1,6 @@
 import type {
+  AIAnalysisHistory,
+  AnalysisJob,
   ApiErrorEnvelope,
   CompanyDocument,
   CompanyDocumentListResponse,
@@ -9,6 +11,14 @@ import type {
   HealthResponse,
   LoginPayload,
   RegisterPayload,
+  RequirementReviewPayload,
+  Tender,
+  TenderCreatePayload,
+  TenderDocument,
+  TenderDocumentListResponse,
+  TenderListResponse,
+  TenderRequirement,
+  TenderRequirementListResponse,
   TokenResponse,
 } from "@/types/api";
 
@@ -198,5 +208,113 @@ export const apiClient = {
   deleteCompanyDocument: (documentId: string) =>
     request<void>(`/company/documents/${documentId}`, {
       method: "DELETE",
+    }),
+
+  listTenders: (params?: {
+    q?: string;
+    status?: string;
+    authority?: string;
+    include_archived?: boolean;
+    sort_by?: "created_at" | "submission_deadline";
+    sort_dir?: "asc" | "desc";
+    page?: number;
+    page_size?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.status) qs.set("status", params.status);
+    if (params?.authority) qs.set("authority", params.authority);
+    if (params?.include_archived) qs.set("include_archived", "true");
+    if (params?.sort_by) qs.set("sort_by", params.sort_by);
+    if (params?.sort_dir) qs.set("sort_dir", params.sort_dir);
+    qs.set("page", String(params?.page ?? 1));
+    qs.set("page_size", String(params?.page_size ?? 20));
+    return request<TenderListResponse>(`/tenders?${qs.toString()}`, { method: "GET" });
+  },
+
+  createTender: (payload: TenderCreatePayload) =>
+    request<Tender>("/tenders", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getTender: (tenderId: string) =>
+    request<Tender>(`/tenders/${tenderId}`, { method: "GET" }),
+
+  updateTender: (tenderId: string, payload: Partial<TenderCreatePayload>) =>
+    request<Tender>(`/tenders/${tenderId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  archiveTender: (tenderId: string) =>
+    request<Tender>(`/tenders/${tenderId}/archive`, { method: "POST" }),
+
+  deleteTender: (tenderId: string) =>
+    request<void>(`/tenders/${tenderId}`, { method: "DELETE" }),
+
+  listTenderDocuments: (tenderId: string) =>
+    request<TenderDocumentListResponse>(`/tenders/${tenderId}/documents`, {
+      method: "GET",
+    }),
+
+  uploadTenderDocument: (tenderId: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return request<TenderDocument>(`/tenders/${tenderId}/documents`, {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  getTenderDocumentPages: (tenderId: string, documentId: string) =>
+    request<DocumentPage[]>(`/tenders/${tenderId}/documents/${documentId}/pages`, {
+      method: "GET",
+    }),
+
+  reprocessTenderDocument: (tenderId: string, documentId: string) =>
+    request<TenderDocument>(
+      `/tenders/${tenderId}/documents/${documentId}/reprocess`,
+      { method: "POST" }
+    ),
+
+  deleteTenderDocument: (tenderId: string, documentId: string) =>
+    request<void>(`/tenders/${tenderId}/documents/${documentId}`, {
+      method: "DELETE",
+    }),
+
+  startTenderAnalysis: (tenderId: string, tenderDocumentId?: string) =>
+    request<AnalysisJob>(`/tenders/${tenderId}/analyze`, {
+      method: "POST",
+      body: JSON.stringify(
+        tenderDocumentId ? { tender_document_id: tenderDocumentId } : {}
+      ),
+    }),
+
+  getAnalysisHistory: (tenderId: string) =>
+    request<AIAnalysisHistory[]>(`/tenders/${tenderId}/analysis-history`, {
+      method: "GET",
+    }),
+
+  listTenderRequirements: (
+    tenderId: string,
+    params?: { category?: string; review_status?: string }
+  ) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set("category", params.category);
+    if (params?.review_status) qs.set("review_status", params.review_status);
+    return request<TenderRequirementListResponse>(
+      `/tenders/${tenderId}/requirements?${qs.toString()}`,
+      { method: "GET" }
+    );
+  },
+
+  reviewTenderRequirement: (
+    requirementId: string,
+    payload: RequirementReviewPayload
+  ) =>
+    request<TenderRequirement>(`/requirements/${requirementId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     }),
 };

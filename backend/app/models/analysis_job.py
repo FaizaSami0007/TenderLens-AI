@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -13,19 +14,20 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class AnalysisJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Tracks asynchronous tender extraction and AI analysis jobs."""
+    """Tracks asynchronous or bounded tender AI analysis jobs."""
 
     __tablename__ = "analysis_jobs"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('Queued', 'Validating', 'Extracting', 'Analyzing', "
+            "status IN ('queued', 'processing', 'completed', 'completed_with_warnings', "
+            "'failed', 'cancelled', 'Queued', 'Validating', 'Extracting', 'Analyzing', "
             "'Validating Results', 'Completed', 'Failed')",
             name="valid_status",
         ),
@@ -34,7 +36,10 @@ class AnalysisJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "uq_active_job_per_doc",
             "tender_document_id",
             unique=True,
-            postgresql_where=text("status NOT IN ('Completed', 'Failed')"),
+            postgresql_where=text(
+                "status IN ('queued', 'processing', 'Queued', 'Validating', "
+                "'Extracting', 'Analyzing', 'Validating Results')"
+            ),
         ),
     )
 
@@ -54,9 +59,15 @@ class AnalysisJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="Queued")
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="queued")
     progress_pct: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
     current_stage: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    model_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    warnings_json: Mapped[list[str] | dict[str, Any] | None] = mapped_column(
+        JSONB, nullable=True
+    )
     error_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     triggered_by: Mapped[uuid.UUID] = mapped_column(

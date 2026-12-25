@@ -14,7 +14,7 @@ from sqlalchemy import (
     String,
     Text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -26,8 +26,9 @@ class TenderRequirement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "tender_requirements"
     __table_args__ = (
         CheckConstraint(
-            "category IN ('eligibility', 'technical', 'financial', 'document', "
-            "'deadline', 'evaluation', 'scope', 'other')",
+            "category IN ('eligibility', 'registration_legal', 'financial', 'technical', "
+            "'experience', 'staffing', 'submission', 'mandatory_forms', 'deadline', "
+            "'bid_security', 'evaluation', 'contract', 'document', 'scope', 'other')",
             name="valid_category",
         ),
         CheckConstraint(
@@ -37,6 +38,14 @@ class TenderRequirement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(
             "review_status IN ('Pending Review', 'Confirmed', 'Edited', 'Ambiguous', 'Rejected')",
             name="valid_review_status",
+        ),
+        CheckConstraint(
+            "extraction_status IN ('extracted', 'uncertain')",
+            name="valid_extraction_status",
+        ),
+        CheckConstraint(
+            "validation_status IN ('validated', 'needs_review')",
+            name="valid_validation_status",
         ),
         Index("ix_reqs_tender_cat_review", "tender_id", "category", "review_status"),
     )
@@ -52,13 +61,26 @@ class TenderRequirement(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         index=True,
     )
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tender_documents.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     category: Mapped[str] = mapped_column(String(30), nullable=False)
     requirement_text: Mapped[str] = mapped_column(Text, nullable=False)
     mandatory: Mapped[str] = mapped_column(String(10), nullable=False, default="unknown")
     page_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_pages: Mapped[list[int] | None] = mapped_column(JSONB, nullable=True)
     section_ref: Mapped[str | None] = mapped_column(String(150), nullable=True)
     source_quote: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
+    extraction_status: Mapped[str] = mapped_column(
+        String(25), nullable=False, default="extracted"
+    )
+    validation_status: Mapped[str] = mapped_column(
+        String(25), nullable=False, default="validated"
+    )
     review_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="Pending Review"
     )

@@ -6,8 +6,8 @@ Base path: `/api/v1` (aligned with `.env.example` and `ADR-009`). Full request/r
 |---|---|
 | **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password-reset` |
 | **Company** | `GET/PUT /company/profile`, `POST /company/projects`, `POST/GET /company/documents`, `GET/DELETE /company/documents/{id}`, `GET /company/documents/{id}/pages`, `POST /company/documents/{id}/reprocess`, `PATCH /company/documents/{id}` |
-| **Tenders** | `POST/GET /tenders`, `GET/PATCH/DELETE /tenders/{id}`, `POST/GET /tenders/{id}/documents`, `GET/DELETE /tenders/{id}/documents/{doc_id}`, `GET /tenders/{id}/documents/{doc_id}/pages`, `POST /tenders/{id}/documents/{doc_id}/reprocess`, `GET /tenders/compare` *(Could)* |
-| **Analysis** | `POST /tenders/{id}/analyze`, `GET /tenders/{id}/jobs/{job_id}`, `GET /tenders/{id}/requirements`, `PATCH /requirements/{id}` |
+| **Tenders** | `POST/GET /tenders`, `GET/PATCH/DELETE /tenders/{id}`, `POST /tenders/{id}/archive`, `POST/GET /tenders/{id}/documents`, `GET/DELETE /tenders/{id}/documents/{doc_id}`, `GET /tenders/{id}/documents/{doc_id}/pages`, `POST /tenders/{id}/documents/{doc_id}/reprocess`, `GET /tenders/compare` *(Could)* |
+| **Analysis** | `POST /tenders/{id}/analyze`, `GET /tenders/{id}/jobs/{job_id}`, `POST /tenders/{id}/jobs/{job_id}/retry`, `GET /tenders/{id}/analysis-history`, `GET /tenders/{id}/requirements`, `GET/PATCH /requirements/{id}` |
 | **Matching & Compliance** | `POST /tenders/{id}/match`, `POST /requirements/{id}/evidence`, `DELETE /requirements/{id}/evidence/{link_id}`, `GET /tenders/{id}/compliance` |
 | **Q&A & Bid** | `POST /tenders/{id}/questions`, `POST/GET /tenders/{id}/proposals`, `PATCH /proposals/{id}` |
 | **Reports & Deadlines** | `GET /tenders/{id}/report`, `GET /tenders/{id}/report/export`, `GET/POST /tenders/{id}/deadlines`, `PATCH /deadlines/{id}` |

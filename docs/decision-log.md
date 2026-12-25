@@ -21,6 +21,7 @@
 | D-017 | 2026-12-25 | Implement frontend in existing `frontend/` directory rather than `apps/web/` | Preserves starter repository layout without duplicating directories | Accepted |
 | D-018 | 2026-12-25 | Store JWT access token strictly in memory in frontend; redirect to `/login` on expiry/reload until `/auth/refresh` is added | Avoids insecure `localStorage` token storage and avoids inventing an unimplemented refresh endpoint | Accepted |
 | D-019 | 2026-12-25 | Extend `document_pages` with nullable `company_document_id` + XOR check constraint and synchronous PyMuPDF extraction (`< 50` chars + visual = `ocr_required`) | Reuses existing schema without duplicate page tables and avoids unapproved background queue/OCR providers | Accepted |
+| D-020 | 2026-12-25 | Add truthful `ocr_status` enum (`not_required`..`ocr_failed`) keeping `ocr_used=false`, and pause live Gemini execution under `UnconfiguredAIProvider` (`503`) until `ADR-007` is approved | Prevents false OCR claims and respects Proposed `ADR-007` governance gate | Accepted |
 
 ## Decisions Requiring Human Confirmation (Before Phase 4 Implementation)
 1. **Approve Phase 3 ADRs (`ADR-001`–`ADR-010`)** at Milestone Gate `G3`.

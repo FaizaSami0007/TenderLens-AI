@@ -31,6 +31,11 @@ class TenderDocument(UUIDPrimaryKeyMixin, Base):
             "'completed_with_warnings', 'failed', 'deleted')",
             name="valid_processing_status",
         ),
+        CheckConstraint(
+            "ocr_status IN ('not_required', 'ocr_required', 'ocr_attempted', "
+            "'ocr_completed', 'ocr_failed')",
+            name="valid_ocr_status",
+        ),
         Index("ix_tender_docs_tender", "tender_id", "company_id"),
         Index("ix_tender_docs_tender_checksum", "tender_id", "checksum_sha256"),
     )
@@ -54,6 +59,7 @@ class TenderDocument(UUIDPrimaryKeyMixin, Base):
     file_size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     page_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     ocr_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    ocr_status: Mapped[str] = mapped_column(String(25), nullable=False, default="not_required")
 
     processing_status: Mapped[str] = mapped_column(
         String(30), nullable=False, default="uploaded"

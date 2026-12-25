@@ -39,8 +39,8 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Core",
     items: [
       { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-      { label: "Tender Library", to: "/tenders", icon: FolderKanban, upcomingPhase: "P6" },
-      { label: "Upload Tender", to: "/tenders/upload", icon: UploadCloud, upcomingPhase: "P6" },
+      { label: "Tender Library", to: "/tenders", icon: FolderKanban },
+      { label: "Upload Tender", to: "/tenders/upload", icon: UploadCloud },
     ],
   },
   {

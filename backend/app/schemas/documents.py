@@ -14,6 +14,7 @@ class DocumentPageResponse(BaseModel):
     raw_text: str
     char_count: int
     ocr_used: bool
+    ocr_status: str
     extraction_status: str
     error_message: str | None = None
 
@@ -62,6 +63,7 @@ class TenderDocumentResponse(BaseModel):
     checksum_sha256: str
     page_count: int
     ocr_used: bool
+    ocr_status: str
     processing_status: str
     extracted_page_count: int
     ocr_required_page_count: int

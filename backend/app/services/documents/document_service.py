@@ -54,6 +54,7 @@ def _persist_company_doc_pages(
                 page_no=p.page_no,
                 raw_text=p.raw_text,
                 ocr_used=p.ocr_used,
+                ocr_status=p.ocr_status,
                 char_count=p.char_count,
                 extraction_status=p.extraction_status,
                 error_message=p.error_message,
@@ -77,7 +78,8 @@ def _persist_tender_doc_pages(
     doc.page_count = summary.page_count
     doc.extracted_page_count = summary.extracted_page_count
     doc.ocr_required_page_count = summary.ocr_required_page_count
-    doc.ocr_used = summary.ocr_required_page_count > 0
+    doc.ocr_used = False
+    doc.ocr_status = "ocr_required" if summary.ocr_required_page_count > 0 else "not_required"
     doc.processing_status = summary.processing_status
     doc.extraction_error_code = summary.error_code
     doc.extraction_error_message = summary.error_message
@@ -91,6 +93,7 @@ def _persist_tender_doc_pages(
                 page_no=p.page_no,
                 raw_text=p.raw_text,
                 ocr_used=p.ocr_used,
+                ocr_status=p.ocr_status,
                 char_count=p.char_count,
                 extraction_status=p.extraction_status,
                 error_message=p.error_message,

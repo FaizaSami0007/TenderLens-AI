@@ -11,6 +11,9 @@ import {
   NotFoundPage,
 } from "@/features/settings/ModulePlaceholderPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { TenderDetailPage } from "@/features/tenders/TenderDetailPage";
+import { TenderLibraryPage } from "@/features/tenders/TenderLibraryPage";
+import { TenderUploadPage } from "@/features/tenders/TenderUploadPage";
 import { ProtectedRoute, PublicOnlyRoute } from "@/routes/RouteGuards";
 
 export function AppRouter() {
@@ -30,27 +33,9 @@ export function AppRouter() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/help" element={<HelpPage />} />
 
-          {/* Future-phase module placeholders */}
-          <Route
-            path="/tenders"
-            element={
-              <ModulePlaceholderPage
-                title="Tender Library"
-                phaseLabel="Planned for Phase 6"
-                description="Tender workspace listing, search, and multi-authority filtering will be enabled in Phase 6."
-              />
-            }
-          />
-          <Route
-            path="/tenders/upload"
-            element={
-              <ModulePlaceholderPage
-                title="Upload Tender"
-                phaseLabel="Planned for Phase 6"
-                description="Validated PDF upload and page-aware text extraction will be enabled in Phase 6."
-              />
-            }
-          />
+          <Route path="/tenders" element={<TenderLibraryPage />} />
+          <Route path="/tenders/upload" element={<TenderUploadPage />} />
+          <Route path="/tenders/:tenderId" element={<TenderDetailPage />} />
           <Route path="/company/documents" element={<CompanyDocumentsPage />} />
           <Route
             path="/compliance"

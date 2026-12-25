@@ -269,3 +269,5 @@ def test_tender_document_upload_and_tenant_scoping(
     )
     assert pages.status_code == 200
     assert pages.json()[0]["page_no"] == 1
+    assert pages.json()[0]["ocr_used"] is False
+    assert pages.json()[0]["ocr_status"] == "not_required"
