@@ -28,9 +28,13 @@ def test_all_16_models_registered_in_metadata() -> None:
         "requirement_evidence",
         "compliance_results",
         "proposal_drafts",
+        "proposal_sections",
+        "proposal_compliance_responses",
         "tender_deadlines",
         "ai_analysis_history",
         "compliance_audit_history",
+        "tender_conversations",
+        "tender_messages",
     }
     assert set(Base.metadata.tables.keys()) == expected_tables
 

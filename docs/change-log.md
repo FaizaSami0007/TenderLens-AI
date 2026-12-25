@@ -13,6 +13,8 @@
 | 0.7.0 | 2026-12-25 | Phase 6 Document Management & PDF Extraction: Alembic 0002, StorageAdapter, PDF validator, PyMuPDF extractor, company/tender doc APIs, Company Documents UI & tests | Phase 6 Documents |
 | 0.8.0 | 2026-12-25 | Phase 7 Tender Workspace CRUD & AI Intelligence: Alembic 0003, OCR semantics fix, Tender CRUD, AIProviderAdapter, strict source-grounding validator, Tender Library/Detail UI & tests | Phase 7 Tenders & AI |
 | 0.9.0 | 2026-12-25 | Phase 8 Evidence Matching & Compliance Center: Alembic 0005, deterministic candidate matcher, BR-004/BR-005 compliance service, append-only `compliance_audit_history`, Compliance Center UI & tests | Phase 8 Compliance |
+| 0.10.0 | 2026-12-25 | Phase 9 Source-Grounded Tender Assistant & Retrieval-Augmented Q&A: Alembic 0006, `DocumentChunker`, PostgreSQL `tsvector` retrieval, `SourceCitationValidator`, `tender_qa_v1` prompt, Tender Assistant UI & tests | Phase 9 Assistant & RAG |
+| 0.11.0 | 2026-12-25 | Phase 10 Bid Preparation & Proposal Drafting: Alembic 0007, 13-section deterministic drafting, Compliance Response Matrix, immutable versioning/restore, OOXML `.docx` export, Proposal Workspace UI & tests | Phase 10 Proposals |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

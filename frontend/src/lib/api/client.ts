@@ -2,6 +2,7 @@ import type {
   AIAnalysisHistory,
   AnalysisJob,
   ApiErrorEnvelope,
+  AskQuestionResponse,
   CandidateEvidence,
   CompanyDocument,
   CompanyDocumentListResponse,
@@ -11,15 +12,22 @@ import type {
   ComplianceAssessmentPayload,
   ComplianceAuditEntry,
   ComplianceResult,
+  ConversationDetail,
   CurrentUser,
   DocumentPage,
   HealthResponse,
   LoginPayload,
+  ProposalComplianceMatrixItem,
+  ProposalSection,
+  ProposalSectionState,
+  ProposalVersion,
+  ProposalWorkspace,
   RegisterPayload,
   RequirementEvidenceLink,
   RequirementReviewPayload,
   Tender,
   TenderComplianceOverview,
+  TenderConversation,
   TenderCreatePayload,
   TenderDocument,
   TenderDocumentListResponse,
@@ -381,4 +389,115 @@ export const apiClient = {
       `/requirements/${requirementId}/audit-history`,
       { method: "GET" }
     ),
+
+  listTenderConversations: (tenderId: string) =>
+    request<TenderConversation[]>(`/tenders/${tenderId}/conversations`, {
+      method: "GET",
+    }),
+
+  createTenderConversation: (tenderId: string, title?: string) =>
+    request<TenderConversation>(`/tenders/${tenderId}/conversations`, {
+      method: "POST",
+      body: JSON.stringify({ title: title ?? null }),
+    }),
+
+  getConversation: (conversationId: string) =>
+    request<ConversationDetail>(`/conversations/${conversationId}`, {
+      method: "GET",
+    }),
+
+  archiveConversation: (conversationId: string) =>
+    request<void>(`/conversations/${conversationId}`, {
+      method: "DELETE",
+    }),
+
+  askTenderQuestion: (conversationId: string, question: string) =>
+    request<AskQuestionResponse>(`/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
+
+  getProposalWorkspace: (tenderId: string) =>
+    request<ProposalWorkspace>(`/tenders/${tenderId}/proposal`, {
+      method: "GET",
+    }),
+
+  populateProposalTemplates: (tenderId: string, sectionKeys?: string[]) =>
+    request<ProposalSection[]>(`/tenders/${tenderId}/proposal/populate`, {
+      method: "POST",
+      body: JSON.stringify({ section_keys: sectionKeys ?? null }),
+    }),
+
+  updateProposalSection: (
+    tenderId: string,
+    sectionKey: string,
+    payload: {
+      content?: string;
+      state?: ProposalSectionState;
+      expected_edit_version?: number;
+    }
+  ) =>
+    request<ProposalSection>(
+      `/tenders/${tenderId}/proposal/sections/${sectionKey}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  getProposalComplianceMatrix: (tenderId: string) =>
+    request<ProposalComplianceMatrixItem[]>(
+      `/tenders/${tenderId}/proposal/compliance-matrix`,
+      { method: "GET" }
+    ),
+
+  updateProposalComplianceResponse: (
+    tenderId: string,
+    requirementId: string,
+    payload: { response_text: string; review_state: ProposalSectionState }
+  ) =>
+    request<unknown>(
+      `/tenders/${tenderId}/proposal/compliance-matrix/${requirementId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  createProposalVersion: (
+    tenderId: string,
+    payload: { title?: string; version_note?: string }
+  ) =>
+    request<ProposalVersion>(`/tenders/${tenderId}/proposal/versions`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  restoreProposalVersion: (tenderId: string, versionId: string) =>
+    request<ProposalVersion>(
+      `/tenders/${tenderId}/proposal/versions/${versionId}/restore`,
+      { method: "POST" }
+    ),
+
+  exportProposalDocx: async (tenderId: string): Promise<{ blob: Blob; filename: string }> => {
+    const token = getAccessToken();
+    const res = await fetch(`${API_BASE_URL}/tenders/${tenderId}/proposal/export`, {
+      method: "GET",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      throw new ApiClientError({
+        status: res.status,
+        code: "EXPORT_FAILED",
+        message: "Unable to export proposal DOCX.",
+      });
+    }
+    const disp = res.headers.get("Content-Disposition") || "";
+    const match = disp.match(/filename="([^"]+)"/);
+    return {
+      blob: await res.blob(),
+      filename: match ? match[1] : "proposal_draft.docx",
+    };
+  },
 };

@@ -34,3 +34,11 @@ Update status to Accepted/Rejected only after review.
 ## Phase 8 Decisions
 - **DEC-P8-01 (Deterministic Candidate Matching):** Because `ADR-007` (Gemini model) remains `Proposed`, Phase 8 implements deterministic keyword/type-affinity candidate matching (`candidate_matcher.py`) with explicit `"Potentially relevant evidence — human review required."` notices rather than faking semantic AI matching.
 - **DEC-P8-02 (Dedicated `compliance_audit_history`):** Created an append-only `compliance_audit_history` table (migration `0005_phase8_compliance_audit`) instead of overloading `ai_analysis_history`, preserving clean separation between AI execution logs and human compliance review decisions.
+
+## Phase 9 Decisions
+- **DEC-P9-01 (PostgreSQL Lexical Retrieval & `ADR-007` Gate):** Implemented `DocumentChunker` and `RetrievalService` using PostgreSQL `tsvector` + GIN (`document_chunks`), while keeping `UnconfiguredAIAnswerProvider` (`provider_unavailable` with retrieved source passages) active until `ADR-007` is approved.
+- **DEC-P9-02 (User-Private Tender Conversations):** Enforced `(company_id, tender_id, user_id)` ownership on `tender_conversations` and `tender_messages` so users cannot read another user's private Q&A history.
+
+## Phase 10 Decisions
+- **DEC-P10-01 (Extend `proposal_drafts` + Granular Sections & Matrix):** Reused `proposal_drafts` for immutable version snapshots (`v1..vN`) and added `proposal_sections` (with `edit_version` optimistic locking) and `proposal_compliance_responses` so ordinary saves never overwrite version history or mutate Phase 8 `compliance_results`.
+- **DEC-P10-02 (Dependency-Free OOXML `.docx` Streaming Export):** Implemented private in-memory `.docx` generation via Python `zipfile` + `xml.sax.saxutils.escape` rather than adding unapproved external packages or storing public static files.

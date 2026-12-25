@@ -363,7 +363,10 @@ def get_tender_compliance_overview(
                 TenderRequirement.company_id == company_id,
                 TenderRequirement.review_status != "Rejected",
             )
-            .order_by(TenderRequirement.page_no.asc().nulls_last(), TenderRequirement.created_at.asc())
+            .order_by(
+                TenderRequirement.page_no.asc().nulls_last(),
+                TenderRequirement.created_at.asc(),
+            )
         )
     )
 

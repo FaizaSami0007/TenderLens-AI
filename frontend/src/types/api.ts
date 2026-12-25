@@ -359,3 +359,132 @@ export interface TenderComplianceOverview {
   advisory_disclaimer: string;
   items: TenderComplianceOverviewItem[];
 }
+
+export type UncertaintyState =
+  | "supported"
+  | "partially_supported"
+  | "not_found"
+  | "conflicting_sources"
+  | "insufficient_extraction"
+  | "provider_unavailable";
+
+export interface SourceCitation {
+  source_document_id: string;
+  filename: string;
+  page_no: number;
+  supporting_excerpt: string;
+  section_heading: string | null;
+}
+
+export interface TenderConversation {
+  id: string;
+  tender_id: string;
+  user_id: string;
+  title: string;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TenderMessage {
+  id: string;
+  conversation_id: string;
+  tender_id: string;
+  role: "user" | "assistant";
+  content: string;
+  uncertainty_state: UncertaintyState | null;
+  citations_json: SourceCitation[] | null;
+  limitations_json: string[] | null;
+  provider_name: string | null;
+  model_id: string | null;
+  prompt_version: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetail {
+  conversation: TenderConversation;
+  messages: TenderMessage[];
+}
+
+export interface AskQuestionResponse {
+  user_message: TenderMessage;
+  assistant_message: TenderMessage;
+  advisory_notice: string;
+}
+
+export type ProposalSectionState =
+  | "Not Started"
+  | "Draft"
+  | "Needs Information"
+  | "Ready for Review"
+  | "Reviewed";
+
+export interface ProposalSection {
+  id: string;
+  tender_id: string;
+  section_key: string;
+  title: string;
+  order_index: number;
+  content: string;
+  state: ProposalSectionState;
+  provenance_json: Array<Record<string, unknown>> | null;
+  missing_items_json: string[] | null;
+  edit_version: number;
+  updated_by: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  updated_at: string;
+}
+
+export interface ProposalReadiness {
+  tender_id: string;
+  total_sections: number;
+  not_started_count: number;
+  draft_count: number;
+  needs_information_count: number;
+  ready_for_review_count: number;
+  reviewed_count: number;
+  total_requirements: number;
+  requirements_with_evidence: number;
+  requirements_needing_verification: number;
+  missing_company_fields: string[];
+  unresolved_placeholders: number;
+  advisory_disclaimer: string;
+}
+
+export interface ProposalVersion {
+  id: string;
+  tender_id: string;
+  version: number;
+  title: string;
+  status: string;
+  version_note: string | null;
+  ai_model_id: string | null;
+  prompt_version: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface ProposalWorkspace {
+  tender_id: string;
+  sections: ProposalSection[];
+  readiness: ProposalReadiness;
+  versions: ProposalVersion[];
+  advisory_disclaimer: string;
+}
+
+export interface ProposalComplianceMatrixItem {
+  requirement_id: string;
+  category: string;
+  requirement_text: string;
+  mandatory: string;
+  page_no: number | null;
+  compliance_status: string | null;
+  reviewer_notes: string | null;
+  verification_reason: string | null;
+  gap_reason: string | null;
+  linked_evidence_filenames: string[];
+  response_text: string;
+  review_state: ProposalSectionState;
+  updated_at: string | null;
+}

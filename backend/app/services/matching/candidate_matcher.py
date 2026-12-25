@@ -117,7 +117,9 @@ def find_candidate_evidence(
         preferred_types = _CATEGORY_TYPE_AFFINITY.get(requirement.category, set())
         if doc.document_type in preferred_types:
             score += 30
-            signals.append(f"Document type '{doc.document_type}' aligns with {requirement.category}")
+            signals.append(
+                f"Document type '{doc.document_type}' aligns with {requirement.category}"
+            )
 
         meta_tokens = _extract_keywords(
             f"{doc.filename} {doc.document_type} {doc.issuing_authority or ''}"

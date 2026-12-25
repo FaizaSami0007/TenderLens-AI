@@ -18,6 +18,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient, ApiClientError } from "@/lib/api/client";
+import { TenderAssistantPanel } from "@/features/tenders/TenderAssistantPanel";
+import { ProposalWorkspacePanel } from "@/features/tenders/ProposalWorkspacePanel";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/utils";
 import type {
@@ -28,7 +30,7 @@ import type {
   TenderRequirement,
 } from "@/types/api";
 
-type TabKey = "overview" | "documents" | "analysis" | "requirements";
+type TabKey = "overview" | "documents" | "analysis" | "requirements" | "assistant" | "proposal";
 
 function reviewBadgeVariant(status: TenderRequirement["review_status"]): BadgeVariant {
   switch (status) {
@@ -231,6 +233,8 @@ export function TenderDetailPage() {
             ["documents", `Documents (${docs.length})`],
             ["analysis", "Analysis"],
             ["requirements", `Requirements (${requirements.length})`],
+            ["assistant", "Assistant"],
+            ["proposal", "Proposal Workspace"],
           ] as Array<[TabKey, string]>
         ).map(([key, label]) => (
           <button
@@ -539,6 +543,23 @@ export function TenderDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {tab === "assistant" && (
+        <TenderAssistantPanel
+          tenderId={tender.id}
+          hasExtractedDocs={docs.some((d) => d.extracted_page_count > 0)}
+          onInspectDocument={(docId) => {
+            const found = docs.find((d) => d.id === docId) ?? null;
+            setTab("documents");
+            if (found) {
+              setActiveDoc(found);
+              void apiClient.getTenderDocumentPages(tender.id, found.id).then(setPages);
+            }
+          }}
+        />
+      )}
+
+      {tab === "proposal" && <ProposalWorkspacePanel tenderId={tender.id} />}
     </div>
   );
 }

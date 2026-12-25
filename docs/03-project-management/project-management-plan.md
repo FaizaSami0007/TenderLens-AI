@@ -33,6 +33,8 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G4c — Document management & PDF extraction (Closed — PASS):** StorageAdapter, PDF validation, PyMuPDF 1-based page extraction, Alembic 0002, Company Documents UI & 22/22 pytest + 18/18 Vitest verified (Phase 6 deliverable).
 - **G4d — Tender workspace & AI extraction architecture (PASS WITH ISSUES):** Tender CRUD, OCR semantics fix, Alembic 0003, provider-independent AI extraction/validation, Tender Library/Detail UI verified; live Gemini execution paused pending `ADR-007` approval (Phase 7 deliverable).
 - **G5 — Evidence matching & compliance center (Closed — PASS):** Deterministic candidate matching, BR-004/BR-005 enforcement, append-only `compliance_audit_history`, Alembic 0005, Compliance Center UI & 29/29 pytest + 21/21 Vitest verified (Phase 8 deliverable).
+- **G5b — Source-grounded tender assistant & RAG Q&A (PASS WITH ISSUES):** `DocumentChunker`, PostgreSQL `tsvector` retrieval, `SourceCitationValidator`, Alembic 0006, Tender Assistant UI & 31/31 pytest + 23/23 Vitest verified; live Gemini generation paused pending `ADR-007` approval (Phase 9 deliverable).
+- **G6 — Bid preparation & proposal drafting (Closed — PASS):** Deterministic 13-section drafting, Compliance Response Matrix, immutable snapshots/restore, private `.docx` export, Alembic 0007, Proposal Workspace UI & 32/32 pytest + 24/24 Vitest verified (Phase 10 deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.
