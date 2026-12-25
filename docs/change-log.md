@@ -1,0 +1,23 @@
+# Change Log
+
+| Version | Date | Change | Author |
+|---|---|---|---|
+| 0.1.0 | 2026-12-25 | Initial planning and project scaffold | Project owner |
+| 0.1.1 | 2026-12-25 | Phase 0 repository audit, security baseline, tech stack & governance updates | Phase 0 Audit |
+| 0.2.0 | 2026-12-25 | Phase 1 SRS finalization: FRs, NFRs, UCs, BRs, personas, stakeholders, RTM, error handling, MVP scope, data dictionary & API alignment | Phase 1 Requirements |
+| 0.3.0 | 2026-12-25 | Phase 2 HCI, UX, Design System, 20 screen specs, 12 wireframes, responsive/accessibility specs & usability test plan | Phase 2 Design |
+
+## Versioning & Documentation Rules
+- **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.
+- **Documentation updates:** Any change to scope, architecture, data dictionary, API contracts, security rules, or prompt schemas must update the affected document, record an entry in `decision-log.md` (if architectural/scope), and append a row in `change-log.md`.
+
+## Change request template
+- Change ID:
+- Requester:
+- Description:
+- Reason:
+- Affected requirements:
+- Schedule impact:
+- Security/privacy impact:
+- Decision:
+- Date:

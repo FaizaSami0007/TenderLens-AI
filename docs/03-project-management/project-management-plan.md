@@ -1,0 +1,56 @@
+# 03 — Project Management Plan
+
+## 1. Delivery approach
+Use an incremental, milestone-based approach. Complete and approve requirements and HCI design before substantial implementation. Deliver a thin, working vertical slice before adding advanced AI capabilities.
+
+## 2. Work breakdown structure
+| WBS | Work package | Main outputs |
+|---|---|---|
+| 0 | Project initiation | Charter, scope, assumptions, stakeholders |
+| 1 | Requirements analysis | SRS, use cases, acceptance criteria |
+| 2 | Project planning | WBS, schedule, risks, change log |
+| 3 | UX/HCI design | Personas, task flows, wireframes, design system |
+| 4 | Architecture and data | Architecture, ERD, data dictionary, API contracts |
+| 5 | Backend foundation | FastAPI setup, auth, database, migrations |
+| 6 | Frontend foundation | App shell, navigation, responsive components |
+| 7 | Document pipeline | Upload, storage, extraction, OCR fallback |
+| 8 | AI extraction | Prompt versions, schema validation, source references |
+| 9 | Matching and compliance | Evidence linking, statuses, review workflow |
+| 10 | Q&A and bid workspace | Retrieval-grounded answers and editable drafts |
+| 11 | QA and security | Functional, AI, usability and security tests |
+| 12 | Deployment and handover | Deployment, user guide, report, demo |
+
+## 3. Dependencies
+Requirements → UX flows → architecture/data/API design → backend/frontend foundation → upload/extraction → AI extraction → matching/compliance → Q&A/drafts → QA → deployment.
+
+## 4. Milestone gates
+- **G0 — Phase 0 baseline:** repository audited, environment recorded, security & governance baselines established.
+- **G1 — Scope & SRS approved:** charter, finalized SRS, MVP scope, use cases, business rules, and RTM reviewed (Phase 1 deliverable).
+- **G2 — UX & HCI design approved:** design system, IA, 20 screen specs, 12 wireframes, responsive/accessibility specs, and usability test plan reviewed (Phase 2 deliverable).
+- **G3 — Architecture approved:** ERD, API contracts and security boundaries reviewed.
+- **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
+- **G5 — Core workflow works:** evidence matching and compliance review.
+- **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.
+- **G7 — Release gate:** deployment verified, documentation and demo ready.
+
+## 5. Roles
+For an individual student project, the student is project manager, analyst, designer, developer and tester. Instructor/supervisor acts as academic reviewer. Test participants provide usability feedback.
+
+## 6. Risk register
+| ID | Risk | Probability/impact | Mitigation |
+|---|---|---|---|
+| R1 | AI extracts incorrect or incomplete requirements | High/High | Source citations, schema validation, manual review and test corpus |
+| R2 | Scanned PDFs cannot be parsed | Medium/High | Detect low-text pages; OCR fallback; disclose OCR uncertainty |
+| R3 | Sensitive company data exposure | Medium/High | Private storage, authorization, secret management, minimal logging |
+| R4 | AI provider outage or rate limits | Medium/Medium | Retry policy, clear failure state, bounded requests |
+| R5 | Scope grows beyond semester capacity | High/High | MoSCoW priorities and milestone gates |
+| R6 | Regulatory rules are conflated | Medium/High | Store authority/jurisdiction per tender; avoid legal determinations |
+| R7 | Generated proposal contains fabricated claims | Medium/High | Ground drafts in verified profile facts; flag missing inputs |
+| R8 | Poor usability | Medium/Medium | Task-based usability testing and iterative refinement |
+| R9 | Git CLI unavailable in local environment | High/Medium | Install Git for Windows and initialize local `main` branch before Phase 1 |
+
+## 7. Change management
+Every change request records: ID, requester, description, reason, affected requirements, schedule/security/data impact, decision and date.
+
+## 8. Definition of done
+A feature is done when acceptance criteria pass, relevant tests pass, loading/empty/error states exist, authorization is checked, UI is usable and responsive, and documentation is updated.
