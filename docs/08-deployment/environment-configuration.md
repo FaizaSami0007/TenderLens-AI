@@ -2,7 +2,8 @@
 
 ## Reference Templates
 - Backend production template: `backend/.env.production.example`
-- Frontend build-time template: `frontend/.env.example` (`VITE_API_BASE_URL`)
+- Frontend local template: `frontend/.env.example` (`VITE_API_BASE_URL=http://localhost:8000/api/v1`)
+- Frontend Vercel production template: `frontend/.env.production.example` (`VITE_API_BASE_URL=https://<owner-controlled-api-domain>/api/v1`)
 
 ## Production Guards (`backend/app/core/config.py`)
 When `APP_ENV=production`:
