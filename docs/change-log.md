@@ -49,6 +49,7 @@
 | 0.14.16 | 2026-12-26 | Phase 14C.1C Vercel Frontend + Cloudflare Quick Tunnel + Local FastAPI + PG 17: removed Neon/B2 from active pilot scope, added `Cache-Control: no-store` on `/api/v1/*` (`main.py`), `test_tunnel_proxy_readiness.py`, `scripts/start_local_pilot.ps1`, `docs/phase14c1c/` (`49/49` pytest, `33/33` Vitest) | Phase 14C.1C Local+Tunnel |
 | 0.14.17 | 2026-12-26 | Phase 14C.1C.1 Local Backend Preflight & Auth/Tunnel Readiness: verified PG17 on `127.0.0.1:5432`, `uvicorn` on `127.0.0.1:8000`, `winget` available (`cloudflared` not installed), `18/18` auth/proxy pytest & `33/33` Vitest; public tunnel not started (`docs/phase14c1c1/`) | Phase 14C.1C.1 Preflight |
 | 0.14.18 | 2026-12-26 | Phase 14C.1C.2 Auth Continuity & Production Readiness: added `POST /api/v1/auth/refresh` (`token_version` rotation + `Origin` CSRF check), `apiClient.refresh()`, `-Production` preflight in `start_local_pilot.ps1`, `test_auth_continuity.py` (`51/51` pytest, `33/33` Vitest) | Phase 14C.1C.2 Auth/Prod |
+| 0.14.19 | 2026-12-26 | Phase 14C.1C.15–14C.1C.18 UX Cleanup, Live Vercel Verification (`bad7163`, `index-CP-jALni.js`) & Academic Pilot Handover (`docs/academic-pilot-handover/`) | Phase 14C.1C.18 Handover |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

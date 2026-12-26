@@ -148,3 +148,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 34. Phase 14C.1C.2 — Authentication Continuity & Production Configuration Readiness
 - **Status:** **PASS** (Implemented `POST /api/v1/auth/refresh` with `token_version` rotation/replay protection and production `Origin` CSRF check, added `apiClient.refresh()`, hardened `scripts/start_local_pilot.ps1` with `-Production` & `get_settings()` preflight, and verified `ruff` exit `0`, `51/51` backend `pytest`, frontend `eslint`/`tsc`/`33/33` Vitest/`vite build`; `cloudflared` & tunnel remain unstarted awaiting owner approval).
+
+## 35. Phase 14C.1C.3–14C.1C.18 — Live Pilot Deployment, UX Cleanup & Academic Handover
+- **Status:** **PASS WITH LIMITATIONS** (Installed `cloudflared 2026.12.2`, activated live Quick Tunnel + production FastAPI, aligned canonical CORS `https://tenderlens-ai-eight.vercel.app`, cleaned up Dashboard/Bid Workspace/Deadlines/Reports in `bad7163`, verified live bundle `index-CP-jALni.js` + all 13 SPA routes `200`, and delivered `docs/academic-pilot-handover/`; automated Chrome browser interaction unavailable on host).
