@@ -76,3 +76,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 ## 10. Phase 12G — Secure Backend Connectivity & Production API Readiness
 - **Status:** **PASS WITH ISSUES** (locally prepared and verified; remote connectivity method, API hostname, and final CSP `connect-src` remain owner-controlled).
 - **Key Hardening:** Production frontend builds now fail fast if `VITE_API_BASE_URL` is missing, non-HTTPS, or `localhost`; backend `APP_ENV=production` rejects wildcard/HTTP/localhost `FRONTEND_ORIGIN` and attaches security headers.
+
+## 11. Phase 12H — Deployment Decision Gate & Final Readiness Runbook
+- **Status:** **PASS WITH ISSUES** (decision package and 14-step deployment runbook complete; awaiting owner decisions `OG-01`–`OG-03` before any external provisioning or deployment).
