@@ -112,3 +112,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 22. Phase 14B.4–14B.5 — CI Verification & Phase 14B Closure
 - **Status:** **BLOCKED** (On run `51944038737` / commit `90a59c4`, `docker-verify` and `frontend-ci` are `success` and `backend-ci` Steps #1–#8 passed, while Step #9 `Run Pytest suite` failed; raw job logs returned `403 Forbidden` unauthenticated, awaiting owner-provided Pytest failure output).
+
+## 23. Phase 14B.6 — `APP_ENV` Test Isolation Fix & CI Closure Prep
+- **Status:** **PASS WITH ISSUES** (Fixed `test_default_dev_settings_load` and `test_production_rejects_default_secret` OS env leakage in `test_config.py` using `monkeypatch.delenv`, verified `8/8` config tests under `APP_ENV=test` + `40/40` backend + `33/33` frontend; awaiting owner push to confirm all 3 CI jobs green).

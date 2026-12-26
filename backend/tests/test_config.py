@@ -6,16 +6,26 @@ from pydantic import ValidationError
 from app.core.config import Settings
 
 
-def test_default_dev_settings_load() -> None:
+def test_default_dev_settings_load(monkeypatch: pytest.MonkeyPatch) -> None:
     """Development settings load with safe defaults and /api/v1 prefix."""
+    for key in ("APP_NAME", "API_V1_PREFIX", "APP_ENV"):
+        monkeypatch.delenv(key, raising=False)
     settings = Settings(_env_file=None)
     assert settings.APP_NAME == "TenderLens AI"
     assert settings.API_V1_PREFIX == "/api/v1"
     assert settings.APP_ENV == "development"
 
 
-def test_production_rejects_default_secret() -> None:
+def test_explicit_test_env_loads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Explicit APP_ENV=test is respected when configured."""
+    monkeypatch.setenv("APP_ENV", "test")
+    settings = Settings(_env_file=None)
+    assert settings.APP_ENV == "test"
+
+
+def test_production_rejects_default_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     """Production environment must fail fast when JWT_SECRET_KEY is insecure."""
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
     with pytest.raises(ValidationError):
         Settings(_env_file=None, APP_ENV="production")
 
