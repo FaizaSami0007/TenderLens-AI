@@ -33,6 +33,7 @@
 | 0.14.0 | 2026-12-26 | Phase 14A Vercel Multi-Service Architecture, Cloud DB & Private Object Storage Planning: evaluated Vercel Services (`frontend` + `backend`), Neon/Supabase/Prisma/Aurora, R2/Vercel Blob/S3/Supabase Storage, 4.5 MB serverless payload limit & Phases 14B–14G roadmap (`docs/phase14a/`) | Phase 14A Cloud Plan |
 | 0.14.1 | 2026-12-26 | Phase 14B Vercel Multi-Service Configuration & Local Integration Validation: added `test_vercel_services_config.py`, verified `app.main:app` import, `/api/v1` frontend build, `38/38` backend & `33/33` frontend tests (`docs/phase14b/`) | Phase 14B Vercel Config |
 | 0.14.2 | 2026-12-26 | Phase 14B.1 Vercel Services Build Failure & Warning Remediation: defaulted production `resolveApiBaseUrl` to same-origin `/api/v1` in `env.ts`, verified `npm run build` without env injection, and documented static/npm/ESLint/esbuild warnings (`docs/phase14b1/`) | Phase 14B.1 Build Fix |
+| 0.14.3 | 2026-12-26 | Phase 14B.2 Backend CI & Docker Verification Diagnosis: identified failing run `51932244054` (`backend-ci` Step #6, `docker-verify` Step #5); blocked on `403 Forbidden` log access (`docs/phase14b2/`) | Phase 14B.2 CI Blocked |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

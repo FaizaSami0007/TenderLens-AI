@@ -103,3 +103,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 19. Phase 14B.1 — Vercel Build Failure & Warning Remediation
 - **Status:** **PASS WITH ISSUES** (Resolved production `VITE_API_BASE_URL` build failure via same-origin `/api/v1` default in `env.ts`; verified `npm run build` succeeds without env injection; classified FastAPI static, `cache-dir`, `eslint@9.39.5`, and `esbuild@0.25.12` warnings).
+
+## 20. Phase 14B.2 — Backend CI & Docker Verification Diagnosis
+- **Status:** **BLOCKED** (Identified failing run `51932244054` at `backend-ci` Step #6 `Run Ruff lint` and `docker-verify` Step #5 `Verify dynamic PORT startup and /api/v1/health endpoint`; job logs returned `403 Forbidden` unauthenticated, awaiting owner-provided logs before modifying CI).
