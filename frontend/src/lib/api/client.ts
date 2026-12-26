@@ -36,9 +36,12 @@ import type {
   TenderRequirementListResponse,
   TokenResponse,
 } from "@/types/api";
+import { resolveApiBaseUrl } from "@/lib/api/env";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+export const API_BASE_URL = resolveApiBaseUrl({
+  rawUrl: import.meta.env.VITE_API_BASE_URL,
+  isProd: import.meta.env.PROD,
+});
 
 export class ApiClientError extends Error {
   status: number;

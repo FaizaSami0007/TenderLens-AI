@@ -64,6 +64,8 @@ jobs:
         run: npm test
       - name: Run TypeScript and production build
         working-directory: frontend
+        env:
+          VITE_API_BASE_URL: https://ci-placeholder.invalid/api/v1
         run: npm run build
 
   docker-verify:

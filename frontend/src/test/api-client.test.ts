@@ -74,4 +74,24 @@ describe("API Client", () => {
       code: "BACKEND_UNAVAILABLE",
     });
   });
+
+  it("surfaces 503 degraded database error without masking failure", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: "degraded",
+            database: "unavailable",
+            environment: "production",
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } }
+        )
+      )
+    );
+
+    await expect(apiClient.health()).rejects.toMatchObject({
+      status: 503,
+    });
+  });
 });

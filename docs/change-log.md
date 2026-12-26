@@ -23,6 +23,7 @@
 | 0.12.4 | 2026-12-26 | Phase 12D Container Verification & Staging Authorization Package: CI `docker-verify` job, `scripts/check_storage_integrity.py`, backup automation design & execution-ready staging runbook | Phase 12D Staging Pkg |
 | 0.12.5 | 2026-12-26 | Phase 12E Owner-Managed Backend Architecture & Vercel Adaptation: revised `D-009`, network/tunnel feasibility, Windows vs Linux server assessment, PG17/storage/backup adaptation & `frontend/.env.production.example` | Phase 12E Adaptation |
 | 0.12.6 | 2026-12-26 | Phase 12F Vercel Frontend Deployment Preparation & Production Configuration Audit: verified `npm ci`, `0` audit vulnerabilities, lint/24 tests/build, `dist/` secret/sourcemap scan, CORS/cookie readiness & Vercel runbook | Phase 12F Vercel Prep |
+| 0.12.7 | 2026-12-26 | Phase 12G Secure Backend Connectivity & Production API Readiness: eliminated production `localhost` fallback (`vite.config.ts`/`env.ts`), hardened backend production CORS & security headers, assessed tunnel vs reverse proxy & CSP | Phase 12G Connectivity |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

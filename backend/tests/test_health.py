@@ -16,6 +16,8 @@ def test_health_endpoint_returns_structured_response(monkeypatch) -> None:
     assert body["status"] == "ok"
     assert body["database"] == "connected"
     assert "X-Request-ID" in res.headers
+    assert res.headers.get("X-Content-Type-Options") == "nosniff"
+    assert res.headers.get("X-Frame-Options") == "DENY"
 
 
 def test_health_endpoint_degraded_returns_503_safely(monkeypatch) -> None:

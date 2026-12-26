@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +62,23 @@ class Settings(BaseSettings):
                 raise ValueError("DEBUG must be false in production.")
             if not self.DATABASE_URL:
                 raise ValueError("DATABASE_URL must be configured in production.")
+            if not self.cors_origins:
+                raise ValueError("FRONTEND_ORIGIN must be configured in production.")
+            for origin in self.cors_origins:
+                if origin == "*":
+                    raise ValueError(
+                        "Wildcard FRONTEND_ORIGIN '*' is not permitted with credentialed CORS."
+                    )
+                parsed = urlparse(origin)
+                if parsed.scheme != "https" or not parsed.netloc:
+                    raise ValueError(
+                        f"Production FRONTEND_ORIGIN must use HTTPS: {origin}"
+                    )
+                host = (parsed.hostname or "").lower()
+                if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
+                    raise ValueError(
+                        f"Localhost FRONTEND_ORIGIN is not permitted in production: {origin}"
+                    )
         return self
 
 

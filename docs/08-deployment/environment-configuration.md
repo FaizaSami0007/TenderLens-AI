@@ -10,5 +10,6 @@ When `APP_ENV=production`:
 1. `JWT_SECRET_KEY` must be >= 32 characters and not the dev default.
 2. `DEBUG` must be `false`.
 3. `DATABASE_URL` must be non-empty.
-4. `FRONTEND_ORIGIN` restricts CORS origins (`CORSMiddleware` with `allow_credentials=True`).
+4. `FRONTEND_ORIGIN` restricts CORS origins (`CORSMiddleware` with `allow_credentials=True`); Phase 12G rejects empty, `*` wildcard, `http://`, and `localhost` origins in production.
 5. Swagger `/docs` and `/redoc` are automatically disabled (`main.py`).
+6. Frontend production builds (`vite build`) reject missing, non-HTTPS, or `localhost` `VITE_API_BASE_URL` (`frontend/src/lib/api/env.ts`).

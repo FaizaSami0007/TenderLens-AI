@@ -42,3 +42,43 @@ def test_secrets_masked_in_serialization() -> None:
     assert raw_secret not in repr(settings)
     assert raw_secret not in str(settings.model_dump())
     assert "AIzaFakeKey12345" not in repr(settings)
+
+
+def test_production_rejects_wildcard_cors_origin() -> None:
+    """Production environment must reject wildcard CORS origin with credentials."""
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET_KEY="a" * 40,
+            FRONTEND_ORIGIN="*",
+        )
+
+
+def test_production_rejects_localhost_or_http_cors_origin() -> None:
+    """Production environment must reject http:// or localhost CORS origins."""
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET_KEY="a" * 40,
+            FRONTEND_ORIGIN="http://localhost:5173",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET_KEY="a" * 40,
+            FRONTEND_ORIGIN="http://app.example.com",
+        )
+
+
+def test_production_accepts_valid_https_cors_origin() -> None:
+    """Production environment accepts explicit HTTPS frontend origin(s)."""
+    settings = Settings(
+        _env_file=None,
+        APP_ENV="production",
+        JWT_SECRET_KEY="a" * 40,
+        FRONTEND_ORIGIN="https://tenderlens.vercel.app",
+    )
+    assert settings.cors_origins == ["https://tenderlens.vercel.app"]

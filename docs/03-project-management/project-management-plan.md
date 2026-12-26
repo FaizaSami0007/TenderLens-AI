@@ -72,3 +72,7 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 ## 9. Phase 12F — Vercel Frontend Preparation Status
 - **Status:** Prepared and verified locally (`npm ci`, `0` npm audit vulnerabilities, `npm run lint`, `24/24` frontend tests, `npm run build` with `0` source maps and `0` secret strings).
 - **Boundary:** No Vercel project was created and no frontend or backend deployment was performed. Target architecture remains Vercel frontend + owner-managed FastAPI backend + owner-managed PostgreSQL 17 + private persistent disk (`D-007`–`D-010`).
+
+## 10. Phase 12G — Secure Backend Connectivity & Production API Readiness
+- **Status:** **PASS WITH ISSUES** (locally prepared and verified; remote connectivity method, API hostname, and final CSP `connect-src` remain owner-controlled).
+- **Key Hardening:** Production frontend builds now fail fast if `VITE_API_BASE_URL` is missing, non-HTTPS, or `localhost`; backend `APP_ENV=production` rejects wildcard/HTTP/localhost `FRONTEND_ORIGIN` and attaches security headers.
