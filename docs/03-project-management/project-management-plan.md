@@ -79,3 +79,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 11. Phase 12H — Deployment Decision Gate & Final Readiness Runbook
 - **Status:** **PASS WITH ISSUES** (decision package and 14-step deployment runbook complete; awaiting owner decisions `OG-01`–`OG-03` before any external provisioning or deployment).
+
+## 12. Phase 13A — Cloudflare Tunnel Preparation & Preflight
+- **Status:** **PASS WITH ISSUES** (Option B Cloudflare Tunnel architecture, official prerequisites, Windows host audit, example `cloudflared` template, DNS/domain plan, and recovery checklist complete; no tunnel or external resource provisioned).
