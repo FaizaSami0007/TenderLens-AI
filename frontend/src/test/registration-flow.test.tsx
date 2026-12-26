@@ -230,43 +230,73 @@ describe("Independent password visibility controls on RegisterPage", () => {
     await user.type(pwdInput, "Password123");
     await user.type(confirmInput, "Password123");
 
-    // 1. Both initially masked
+    // 1. Both initially masked with normal Eye icons
     expect(pwdInput.type).toBe("password");
     expect(confirmInput.type).toBe("password");
     expect(pwdInput.className).toContain("pr-10");
     expect(confirmInput.className).toContain("pr-10");
+    expect(
+      screen.getByRole("button", { name: "Show password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show confirm password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
 
-    // 2. Click first eye -> only Password visible
+    // 2. Click first eye -> only Password visible, icon becomes EyeOff
     await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(pwdInput.type).toBe("text");
     expect(confirmInput.type).toBe("password");
     expect(pwdInput.value).toBe("Password123");
     expect(confirmInput.value).toBe("Password123");
+    expect(
+      screen.getByRole("button", { name: "Hide password" }).querySelector("svg.lucide-eye-off"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show confirm password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
 
-    // 3. Click first eye again -> both hidden
+    // 3. Click first eye again -> both hidden, icon returns to Eye
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(pwdInput.type).toBe("password");
     expect(confirmInput.type).toBe("password");
+    expect(
+      screen.getByRole("button", { name: "Show password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
 
-    // 4. Click second eye -> only Confirm Password visible
+    // 4. Click second eye -> only Confirm Password visible, icon becomes EyeOff
     await user.click(screen.getByRole("button", { name: "Show confirm password" }));
     expect(pwdInput.type).toBe("password");
     expect(confirmInput.type).toBe("text");
+    expect(
+      screen.getByRole("button", { name: "Hide confirm password" }).querySelector("svg.lucide-eye-off"),
+    ).toBeInTheDocument();
 
-    // 5. Click first eye while second is visible -> both visible simultaneously
+    // 5. Click first eye while second is visible -> both visible simultaneously with EyeOff
     await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(pwdInput.type).toBe("text");
     expect(confirmInput.type).toBe("text");
+    expect(
+      screen.getByRole("button", { name: "Hide password" }).querySelector("svg.lucide-eye-off"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Hide confirm password" }).querySelector("svg.lucide-eye-off"),
+    ).toBeInTheDocument();
 
-    // 6. Click second eye -> Confirm Password hidden, Password stays visible
+    // 6. Click second eye -> Confirm Password hidden (Eye), Password stays visible (EyeOff)
     await user.click(screen.getByRole("button", { name: "Hide confirm password" }));
     expect(pwdInput.type).toBe("text");
     expect(confirmInput.type).toBe("password");
+    expect(
+      screen.getByRole("button", { name: "Show confirm password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
 
-    // 7. Click first eye -> both hidden simultaneously
+    // 7. Click first eye -> both hidden simultaneously with Eye
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(pwdInput.type).toBe("password");
     expect(confirmInput.type).toBe("password");
+    expect(
+      screen.getByRole("button", { name: "Show password" }).querySelector("svg.lucide-eye"),
+    ).toBeInTheDocument();
 
     // Values unchanged and form was never submitted by eye clicks
     expect(pwdInput.value).toBe("Password123");
