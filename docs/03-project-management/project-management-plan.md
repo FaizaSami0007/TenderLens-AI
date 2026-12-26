@@ -106,3 +106,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 20. Phase 14B.2 — Backend CI & Docker Verification Diagnosis
 - **Status:** **BLOCKED** (Identified failing run `51932244054` at `backend-ci` Step #6 `Run Ruff lint` and `docker-verify` Step #5 `Verify dynamic PORT startup and /api/v1/health endpoint`; job logs returned `403 Forbidden` unauthenticated, awaiting owner-provided logs before modifying CI).
+
+## 21. Phase 14B.3 — Missing Storage Package & CI Packaging Remediation
+- **Status:** **PASS WITH ISSUES** (Fixed unanchored `storage/` in `.gitignore`/`.dockerignore` that excluded `backend/app/services/storage/`, added `backend/.dockerignore` and `test_packaging_integrity.py`, verified `39/39` backend and `33/33` frontend tests locally; awaiting owner push to confirm remote `backend-ci` and `docker-verify` pass).
