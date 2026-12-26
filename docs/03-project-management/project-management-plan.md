@@ -115,3 +115,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 23. Phase 14B.6 — `APP_ENV` Test Isolation Fix & CI Closure Prep
 - **Status:** **PASS WITH ISSUES** (Fixed `test_default_dev_settings_load` and `test_production_rejects_default_secret` OS env leakage in `test_config.py` using `monkeypatch.delenv`, verified `8/8` config tests under `APP_ENV=test` + `40/40` backend + `33/33` frontend; awaiting owner push to confirm all 3 CI jobs green).
+
+## 24. Phase 14C.0 — Cloud PostgreSQL & Private Object Storage Evaluation
+- **Status:** **PASS WITH ISSUES** (Phase 14B closed green on GitHub Actions run #20 / `2cd8b3c`; evaluated Neon/Supabase/Aurora and R2/Vercel Blob/S3/Supabase Storage with current pricing, compatibility audit, `D-010` backup strategy, and Owner Decision Register `PENDING OWNER APPROVAL`).
