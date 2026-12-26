@@ -29,6 +29,15 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class RegisterResponse(BaseModel):
+    """Account creation confirmation without issuing authentication credentials."""
+
+    message: str
+    user_id: uuid.UUID
+    company_id: uuid.UUID
+    role: str
+
+
 class TokenResponse(BaseModel):
     """Access token response paired with user & active company context."""
 

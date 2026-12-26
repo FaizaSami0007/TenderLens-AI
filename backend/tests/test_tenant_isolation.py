@@ -28,7 +28,14 @@ def test_cross_tenant_company_access_denied(client: TestClient) -> None:
             "company_name": "Company B",
         },
     )
-    token_a = res_a.json()["access_token"]
+    assert res_a.status_code == 201
+    assert res_b.status_code == 201
+    login_a = client.post(
+        "/api/v1/auth/login",
+        json={"email": "admina@compa.pk", "password": "Password123"},
+    )
+    assert login_a.status_code == 200
+    token_a = login_a.json()["access_token"]
     company_b_id = res_b.json()["company_id"]
 
     cross = client.get(
@@ -58,7 +65,12 @@ def test_membership_revocation_blocks_access(
             "company_name": "Revoke Co",
         },
     )
-    token = res.json()["access_token"]
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "revoked@comp.pk", "password": "Password123"},
+    )
+    assert login_res.status_code == 200
+    token = login_res.json()["access_token"]
     user_id = uuid.UUID(res.json()["user_id"])
 
     membership = pg_session.query(CompanyMembership).filter_by(user_id=user_id).one()

@@ -62,13 +62,19 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register({
+      const res = await register({
         full_name: fullName.trim(),
         email: email.trim(),
         password,
         company_name: companyName.trim(),
       });
-      navigate("/dashboard", { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: {
+          registrationSuccess:
+            res.message || "Your workspace has been created. Please sign in to continue.",
+        },
+      });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

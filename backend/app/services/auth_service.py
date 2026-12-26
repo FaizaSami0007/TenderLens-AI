@@ -24,7 +24,7 @@ from app.schemas.auth import LoginRequest, RegisterRequest
 
 def register_user_and_company(
     db: Session, payload: RegisterRequest
-) -> tuple[User, Company, CompanyMembership, str, str]:
+) -> tuple[User, Company, CompanyMembership]:
     """Create a user, company workspace, and Company Admin membership atomically."""
     normalized_email = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == normalized_email))
@@ -58,19 +58,7 @@ def register_user_and_company(
     db.refresh(company)
     db.refresh(membership)
 
-    access_token = create_access_token(
-        user_id=user.id,
-        company_id=company.id,
-        role=membership.role,
-        token_version=user.token_version,
-    )
-    refresh_token = create_refresh_token(
-        user_id=user.id,
-        company_id=company.id,
-        role=membership.role,
-        token_version=user.token_version,
-    )
-    return user, company, membership, access_token, refresh_token
+    return user, company, membership
 
 
 def authenticate_user(

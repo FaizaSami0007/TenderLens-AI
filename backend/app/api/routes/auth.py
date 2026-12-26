@@ -7,7 +7,13 @@ from app.api.deps import AuthContext, get_current_auth
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.db.session import get_db
-from app.schemas.auth import LoginRequest, LogoutResponse, RegisterRequest, TokenResponse
+from app.schemas.auth import (
+    LoginRequest,
+    LogoutResponse,
+    RegisterRequest,
+    RegisterResponse,
+    TokenResponse,
+)
 from app.schemas.user import CurrentUserResponse
 from app.services.auth_service import (
     authenticate_user,
@@ -34,19 +40,15 @@ def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
     )
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
 def register(
     payload: RegisterRequest,
-    response: Response,
     db: Session = Depends(get_db),
-) -> TokenResponse:
-    """Register a new user and initial company workspace."""
-    user, company, membership, access_token, refresh_token = register_user_and_company(
-        db, payload
-    )
-    _set_refresh_cookie(response, refresh_token)
-    return TokenResponse(
-        access_token=access_token,
+) -> RegisterResponse:
+    """Register a new user and initial company workspace without issuing auth tokens."""
+    user, company, membership = register_user_and_company(db, payload)
+    return RegisterResponse(
+        message="Your workspace has been created. Please sign in to continue.",
         user_id=user.id,
         company_id=company.id,
         role=membership.role,

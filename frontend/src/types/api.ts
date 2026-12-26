@@ -24,6 +24,13 @@ export interface RegisterPayload {
   company_name: string;
 }
 
+export interface RegisterResponse {
+  message: string;
+  user_id: string;
+  company_id: string;
+  role: string;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;

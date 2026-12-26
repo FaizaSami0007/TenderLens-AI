@@ -22,7 +22,12 @@ def _register(client: TestClient, email: str, company: str) -> dict[str, str]:
         },
     )
     assert res.status_code == 201
-    return res.json()
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": "Password123"},
+    )
+    assert login_res.status_code == 200
+    return login_res.json()
 
 
 def _pdf_pages(page_texts: list[str]) -> bytes:

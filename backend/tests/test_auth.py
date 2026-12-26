@@ -58,7 +58,19 @@ def test_register_login_me_and_logout_flow(client: TestClient) -> None:
     }
     res = client.post("/api/v1/auth/register", json=reg_payload)
     assert res.status_code == 201
-    token = res.json()["access_token"]
+    reg_body = res.json()
+    assert reg_body["message"] == "Your workspace has been created. Please sign in to continue."
+    assert "access_token" not in reg_body
+    assert "refresh_token" not in reg_body
+    assert "tl_refresh_token" not in client.cookies
+    assert "tl_refresh_token" not in res.headers.get("set-cookie", "")
+
+    login_res = client.post(
+        "/api/v1/auth/login",
+        json={"email": "tariq@lahoresoft.pk", "password": "Password123"},
+    )
+    assert login_res.status_code == 200
+    token = login_res.json()["access_token"]
 
     dup = client.post("/api/v1/auth/register", json=reg_payload)
     assert dup.status_code == 409

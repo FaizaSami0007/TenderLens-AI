@@ -5,7 +5,12 @@ import {
   setAccessToken,
   setUnauthorizedHandler,
 } from "@/lib/api/client";
-import type { CurrentUser, LoginPayload, RegisterPayload } from "@/types/api";
+import type {
+  CurrentUser,
+  LoginPayload,
+  RegisterPayload,
+  RegisterResponse,
+} from "@/types/api";
 
 interface AuthState {
   user: CurrentUser | null;
@@ -16,7 +21,7 @@ interface AuthState {
 
 interface AuthContextValue extends AuthState {
   login: (payload: LoginPayload) => Promise<void>;
-  register: (payload: RegisterPayload) => Promise<void>;
+  register: (payload: RegisterPayload) => Promise<RegisterResponse>;
   logout: () => Promise<void>;
   clearSessionMessage: () => void;
 }
@@ -73,15 +78,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const register = React.useCallback(async (payload: RegisterPayload) => {
     setState((prev) => ({ ...prev, isLoading: true, sessionMessage: null }));
     try {
-      const tokenRes = await apiClient.register(payload);
-      setAccessToken(tokenRes.access_token);
-      const currentUser = await apiClient.me();
+      const res = await apiClient.register(payload);
+      setAccessToken(null);
       setState({
-        user: currentUser,
-        isAuthenticated: true,
+        user: null,
+        isAuthenticated: false,
         isLoading: false,
         sessionMessage: null,
       });
+      return res;
     } catch (err) {
       setAccessToken(null);
       setState({

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,10 @@ import { useAuth } from "@/lib/auth/auth-context";
 export function LoginPage() {
   const { login, sessionMessage, clearSessionMessage } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const registrationSuccess = (
+    location.state as { registrationSuccess?: string } | null
+  )?.registrationSuccess;
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -59,6 +63,9 @@ export function LoginPage() {
 
         <Card>
           <CardContent className="space-y-4 pt-6">
+            {registrationSuccess && !error && (
+              <Alert variant="success">{registrationSuccess}</Alert>
+            )}
             {sessionMessage && <Alert variant="warning">{sessionMessage}</Alert>}
             {error && <Alert variant="error">{error}</Alert>}
 

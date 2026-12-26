@@ -26,7 +26,15 @@ def test_refresh_rotates_token_and_blocks_replay_and_logout() -> None:
             },
         )
         assert reg.status_code == 201
-        first_access = reg.json()["access_token"]
+        assert "access_token" not in reg.json()
+        assert not client.cookies.get("tl_refresh_token")
+
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"email": unique_email, "password": "Password123"},
+        )
+        assert login.status_code == 200
+        first_access = login.json()["access_token"]
         first_cookie = client.cookies.get("tl_refresh_token")
         assert first_cookie
 

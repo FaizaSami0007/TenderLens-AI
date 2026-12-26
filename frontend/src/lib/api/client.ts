@@ -23,6 +23,7 @@ import type {
   ProposalVersion,
   ProposalWorkspace,
   RegisterPayload,
+  RegisterResponse,
   RequirementEvidenceLink,
   RequirementReviewPayload,
   Tender,
@@ -168,7 +169,7 @@ export const apiClient = {
   health: () => request<HealthResponse>("/health", { method: "GET", skipAuthHandler: true }),
 
   register: (payload: RegisterPayload) =>
-    request<TokenResponse>("/auth/register", {
+    request<RegisterResponse>("/auth/register", {
       method: "POST",
       body: JSON.stringify(payload),
       skipAuthHandler: true,
