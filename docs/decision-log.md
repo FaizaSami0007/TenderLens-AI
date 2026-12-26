@@ -46,5 +46,11 @@ Update status to Accepted/Rejected only after review.
 ## Phase 12C Owner Approvals (2026-12-26)
 - **D-007 (Accepted — Deterministic-Only Initial Launch):** Approved deterministic-only initial launch (`ADR-007`). Gemini is not activated and no `GEMINI_API_KEY` is required; `UnconfiguredAIProvider` / `UnconfiguredAIAnswerProvider` remain active with explicit UI/API unavailability notices.
 - **D-008 (Accepted — Single-Instance Persistent Private Disk):** Approved single-instance backend deployment with durable persistent private disk (`ADR-008`). Multi-instance scaling and distributed object storage are out of scope for the initial release; backup coverage must include uploaded documents.
-- **D-009 (Target Architecture Approved; Provisioning Not Authorized):** Approved target topology: Vercel (frontend), Render single instance with persistent private disk (backend), Managed PostgreSQL 17. Subject to provider compatibility verification; does not authorize account creation or provisioning.
+- **D-009 (Target Architecture Approved; Provisioning Not Authorized):** Originally approved Vercel (frontend), Render single instance with persistent disk (backend), Managed PostgreSQL 17 (2026-12-26). *Superseded by Phase 12E revision below.*
+- **D-009 (Revised 2026-12-26 — Owner-Approved Target Architecture; Technical Feasibility & Deployment Readiness Pending Verification):**
+  - **Frontend:** Vercel (`React + TypeScript + Vite`).
+  - **Backend:** Owner-managed FastAPI server (single instance initially, reachable via secure HTTPS API endpoint if remote access is required).
+  - **Database:** Owner-managed PostgreSQL 17 (never exposed directly to the public internet).
+  - **Document Storage:** Private persistent local/server disk (`UPLOAD_DIR`) attached to the backend host (never Vercel's ephemeral filesystem).
+  - *Authorization Boundary:* Architecture approval only; does NOT authorize deploying, opening firewall ports, or exposing the owner's local machine to the internet.
 - **D-010 (Backup Policy Targets Approved; Implementation/Verification Pending):** Approved targets: `RPO = 24h`, `RTO = 2h`, `Retention = 30 days` covering both PostgreSQL and persistent uploaded-document storage. Compliance is not claimed until implemented and tested end-to-end.

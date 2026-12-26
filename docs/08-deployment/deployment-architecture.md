@@ -1,17 +1,17 @@
-# Deployment Architecture (Phase 12)
+# Deployment Architecture (Revised `D-009` — Phase 12E)
 
-## Candidate Topology
-- **Frontend:** React + Vite SPA on Vercel (`frontend/vercel.json`)
-- **Backend:** FastAPI + Uvicorn container on Render or equivalent (`backend/Dockerfile`)
-- **Database:** Managed PostgreSQL 17 with SSL (`?sslmode=require`)
-- **Private File Storage:** `StorageAdapter` (`LocalStorageAdapter` on persistent private disk for single-instance, or S3/R2 once `ADR-008` is approved)
-- **AI Provider (Optional):** Gemini API (`ADR-007` remains Proposed; application runs in deterministic-only mode when unset)
+## Approved Target Topology
+- **Frontend:** React + Vite SPA on Vercel (`frontend/vercel.json`, `VITE_API_BASE_URL=https://<owner-controlled-api-domain>/api/v1`)
+- **Backend:** Owner-managed FastAPI + Uvicorn server (single instance initially) behind HTTPS reverse proxy / tunnel
+- **Database:** Owner-managed PostgreSQL 17 (private/local bind ONLY; port 5432 never exposed publicly)
+- **Private File Storage:** `LocalStorageAdapter` (`UPLOAD_DIR`) on persistent private disk attached to the owner-managed backend host
+- **AI Provider (`D-007`):** Deterministic-only initial launch (Gemini disabled)
 
 ```mermaid
 flowchart LR
-  U[User Browser] -->|HTTPS| FE[Frontend Host / Vercel]
-  U -->|HTTPS + Bearer/Cookie| BE[FastAPI Backend / Render]
-  BE -->|SSL/TLS| PG[(Managed PostgreSQL 17)]
-  BE -->|Private I/O| ST[(Private Storage / ADR-008)]
-  BE -.->|Optional if ADR-007 Approved| AI[Gemini API]
+  U[User Browser] -->|HTTPS| V[Vercel Frontend SPA]
+  U -->|HTTPS API + Strict CORS| RP[HTTPS Reverse Proxy / Tunnel]
+  RP -->|HTTP Local| BE[Owner-Managed FastAPI Backend]
+  BE -->|Private / Localhost 5432| PG[(Owner-Managed PostgreSQL 17)]
+  BE -->|Private Disk I/O| ST[(Persistent Private Disk UPLOAD_DIR)]
 ```
