@@ -7,10 +7,14 @@ export function ModulePlaceholderPage({
   title,
   phaseLabel,
   description,
+  actionTo = "/dashboard",
+  actionLabel = "Return to Dashboard",
 }: {
   title: string;
   phaseLabel: string;
   description: string;
+  actionTo?: string;
+  actionLabel?: string;
 }) {
   return (
     <EmptyState
@@ -18,9 +22,9 @@ export function ModulePlaceholderPage({
       title={`${title} (${phaseLabel})`}
       description={description}
       action={
-        <Link to="/dashboard">
+        <Link to={actionTo}>
           <Button variant="secondary" size="sm">
-            Return to Dashboard
+            {actionLabel}
           </Button>
         </Link>
       }

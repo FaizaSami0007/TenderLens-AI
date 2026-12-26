@@ -12,6 +12,7 @@ import {
   NotFoundPage,
 } from "@/features/settings/ModulePlaceholderPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { BidWorkspaceGuidePage } from "@/features/tenders/BidWorkspaceGuidePage";
 import { TenderDetailPage } from "@/features/tenders/TenderDetailPage";
 import { TenderLibraryPage } from "@/features/tenders/TenderLibraryPage";
 import { TenderUploadPage } from "@/features/tenders/TenderUploadPage";
@@ -39,23 +40,16 @@ export function AppRouter() {
           <Route path="/tenders/:tenderId" element={<TenderDetailPage />} />
           <Route path="/company/documents" element={<CompanyDocumentsPage />} />
           <Route path="/compliance" element={<ComplianceCenterPage />} />
-          <Route
-            path="/bid-workspace"
-            element={
-              <ModulePlaceholderPage
-                title="Bid Workspace"
-                phaseLabel="Planned for Phase 10"
-                description="Editable proposal drafting grounded in verified company facts will be enabled in Phase 10."
-              />
-            }
-          />
+          <Route path="/bid-workspace" element={<BidWorkspaceGuidePage />} />
           <Route
             path="/deadlines"
             element={
               <ModulePlaceholderPage
                 title="Deadlines"
-                phaseLabel="Planned for Phase 10"
-                description="Tender submission deadlines and milestone confirmation will be enabled in Phase 10."
+                phaseLabel="Standalone module planned"
+                description="Standalone cross-tender deadline tracking is not yet implemented. You can view and manage submission deadlines per tender in the Tender Library."
+                actionTo="/tenders"
+                actionLabel="Open Tender Library"
               />
             }
           />
@@ -64,8 +58,10 @@ export function AppRouter() {
             element={
               <ModulePlaceholderPage
                 title="Reports"
-                phaseLabel="Planned for Phase 10"
-                description="Grounded tender analysis reports and exports will be enabled in Phase 10."
+                phaseLabel="Standalone module planned"
+                description="Standalone cross-tender reporting is not yet implemented. Per-tender proposal DOCX export is available inside each tender's Proposal tab."
+                actionTo="/tenders"
+                actionLabel="Open Tender Library"
               />
             }
           />
