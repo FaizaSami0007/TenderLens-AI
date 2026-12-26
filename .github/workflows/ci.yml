@@ -89,7 +89,16 @@ jobs:
             -e FRONTEND_ORIGIN="https://staging.example.com" \
             tenderlens-backend:ci
           trap "docker rm -f tl-ci-check" EXIT
-          sleep 3
-          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:10000/api/v1/health)
+          code="000"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:10000/api/v1/health || true)
+            if [ "$code" = "200" ] || [ "$code" = "503" ]; then
+              break
+            fi
+            sleep 1
+          done
           echo "Health HTTP status: $code"
+          if [ "$code" != "200" ] && [ "$code" != "503" ]; then
+            docker logs tl-ci-check || true
+          fi
           test "$code" = "200" -o "$code" = "503"
