@@ -8,3 +8,4 @@
 - [ ] Managed PostgreSQL 17 instance (`?sslmode=require`).
 - [ ] Render env vars: `APP_ENV=production`, `DEBUG=false`, `DATABASE_URL`, `JWT_SECRET_KEY` (>= 32 chars), `FRONTEND_ORIGIN=https://<vercel-app>`, `UPLOAD_DIR=/var/data/uploads`, `MAX_UPLOAD_MB=20` (leave `GEMINI_API_KEY` unset per `D-007`).
 - [ ] Release step: run `alembic upgrade head` against staging DB, then `python scripts/smoke_test.py`.
+- [ ] Post-deploy integrity: run `python scripts/check_storage_integrity.py` (see `phase12d-staging-runbook.md`).

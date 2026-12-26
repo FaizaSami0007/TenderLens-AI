@@ -53,6 +53,9 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Run npm security audit
+        working-directory: frontend
+        run: npm audit --omit=dev && npm audit
       - name: Run ESLint
         working-directory: frontend
         run: npm run lint
@@ -62,3 +65,29 @@ jobs:
       - name: Run TypeScript and production build
         working-directory: frontend
         run: npm run build
+
+  docker-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend Docker image (no registry push)
+        run: docker build -t tenderlens-backend:ci -f backend/Dockerfile backend
+      - name: Verify non-root user and absence of .env in image
+        run: |
+          test "$(docker run --rm tenderlens-backend:ci id -u)" != "0"
+          ! docker run --rm tenderlens-backend:ci test -f /app/.env
+      - name: Verify dynamic PORT startup and /api/v1/health endpoint
+        run: |
+          docker run -d --name tl-ci-check -p 10000:10000 \
+            -e PORT=10000 \
+            -e APP_ENV=production \
+            -e DEBUG=false \
+            -e DATABASE_URL="postgresql+psycopg://postgres:ci_only@localhost:5432/tenderlens_ci" \
+            -e JWT_SECRET_KEY="ci-only-secret-key-at-least-32-characters-long" \
+            -e FRONTEND_ORIGIN="https://staging.example.com" \
+            tenderlens-backend:ci
+          trap "docker rm -f tl-ci-check" EXIT
+          sleep 3
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:10000/api/v1/health)
+          echo "Health HTTP status: $code"
+          test "$code" = "200" -o "$code" = "503"

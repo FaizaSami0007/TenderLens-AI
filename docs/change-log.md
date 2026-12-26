@@ -20,6 +20,7 @@
 | 0.12.1 | 2026-12-26 | Phase 12A Blocker Resolution & Staging Readiness: `react-router-dom@^7.18.8` (`0` prod vulnerabilities), isolated `pg_dump`/`pg_restore` test (`22` tables), blocker register & verification docs | Phase 12A Readiness |
 | 0.12.2 | 2026-12-26 | Phase 12B Owner Decision Gate & Controlled Release Planning: full dev-only `npm audit` analysis, `D-007`–`D-010` Owner Decision Register, 18-item Release-Readiness Matrix & final assessment | Phase 12B Gate |
 | 0.12.3 | 2026-12-26 | Phase 12C Approved Architecture Finalization: formalized `ADR-007`/`ADR-008`/`D-009`/`D-010`, upgraded `vitest@5` + `jsdom@29` (`0` total `npm audit` vulnerabilities), verified Render/Vercel compatibility & preflight | Phase 12C Final |
+| 0.12.4 | 2026-12-26 | Phase 12D Container Verification & Staging Authorization Package: CI `docker-verify` job, `scripts/check_storage_integrity.py`, backup automation design & execution-ready staging runbook | Phase 12D Staging Pkg |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.
