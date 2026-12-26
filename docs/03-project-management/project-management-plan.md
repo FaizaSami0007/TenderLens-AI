@@ -82,3 +82,9 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 12. Phase 13A — Cloudflare Tunnel Preparation & Preflight
 - **Status:** **PASS WITH ISSUES** (Option B Cloudflare Tunnel architecture, official prerequisites, Windows host audit, example `cloudflared` template, DNS/domain plan, and recovery checklist complete; no tunnel or external resource provisioned).
+
+## 13. Phase 13B — PostgreSQL Network Exposure Remediation & Local Security Verification
+- **Status:** **PASS WITH ISSUES** (PostgreSQL 17 audit, `pg_hba.conf` review, storage integrity check, and owner-ready `listen_addresses = 'localhost'` remediation/rollback package complete; change not yet applied pending owner approval).
+
+## 14. Phase 13C — PostgreSQL Localhost Binding Remediation & Verification
+- **Status:** **BLOCKED** for `postgresql.conf` localhost binding (`IS_ADMIN=False` in shell; requires owner-run elevated PowerShell); `tenderlens_app` non-superuser role and full regression (`37/37` backend, `32/32` frontend) verified.

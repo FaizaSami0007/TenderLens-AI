@@ -26,6 +26,8 @@
 | 0.12.7 | 2026-12-26 | Phase 12G Secure Backend Connectivity & Production API Readiness: eliminated production `localhost` fallback (`vite.config.ts`/`env.ts`), hardened backend production CORS & security headers, assessed tunnel vs reverse proxy & CSP | Phase 12G Connectivity |
 | 0.12.8 | 2026-12-26 | Phase 12H Deployment Decision Gate & Final Readiness Runbook: verified Cloudflare Tunnel vs Reverse Proxy options, domain/cookie compatibility (`app.` vs `*.vercel.app`), owner decision gate & 14-step deployment runbook | Phase 12H Decision Gate |
 | 0.13.0 | 2026-12-26 | Phase 13A Secure Outbound Tunnel Implementation Preparation & Preflight: Option B Cloudflare Tunnel architecture, official prerequisites, Windows host readiness audit, example `cloudflared` template, DNS/Vercel/recovery docs | Phase 13A Tunnel Prep |
+| 0.13.1 | 2026-12-26 | Phase 13B PostgreSQL Network Exposure Remediation & Local Security Verification: PG17 config/SQL runtime audit, `pg_hba.conf` review, storage integrity check & owner approval package for `listen_addresses = 'localhost'` | Phase 13B PG17 Remediation Pkg |
+| 0.13.2 | 2026-12-26 | Phase 13C PostgreSQL Localhost Binding Remediation & Verification: created `tenderlens_app` non-superuser role (`test_db_role_privileges.py`), verified `37/37` backend & `32/32` frontend tests; `postgresql.conf` `listen_addresses` remediation `BLOCKED` on `IS_ADMIN=False` | Phase 13C Role & Preflight |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.
