@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { LOCAL_DEV_API_BASE_URL, resolveApiBaseUrl } from "@/lib/api/env";
+import {
+  LOCAL_DEV_API_BASE_URL,
+  resolveApiBaseUrl,
+  SAME_ORIGIN_PROD_API_BASE_URL,
+} from "@/lib/api/env";
 
 describe("resolveApiBaseUrl", () => {
   it("falls back to localhost in non-production when VITE_API_BASE_URL is unset", () => {
@@ -17,10 +21,13 @@ describe("resolveApiBaseUrl", () => {
     ).toBe("http://localhost:8000/api/v1");
   });
 
-  it("fails production build when VITE_API_BASE_URL is missing", () => {
-    expect(() =>
-      resolveApiBaseUrl({ rawUrl: undefined, isProd: true })
-    ).toThrow(/VITE_API_BASE_URL is required for production builds/);
+  it("defaults to same-origin /api/v1 in production when VITE_API_BASE_URL is unset", () => {
+    expect(resolveApiBaseUrl({ rawUrl: undefined, isProd: true })).toBe(
+      SAME_ORIGIN_PROD_API_BASE_URL
+    );
+    expect(resolveApiBaseUrl({ rawUrl: "   ", isProd: true })).toBe(
+      SAME_ORIGIN_PROD_API_BASE_URL
+    );
   });
 
   it("rejects HTTP URLs in production", () => {

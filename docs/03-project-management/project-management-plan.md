@@ -94,3 +94,12 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 16. Phase 13E — Deployment Configuration Reconciliation & Git Change Audit
 - **Status:** **PASS WITH ISSUES** (Confirmed root `vercel.json` conflicts with `D-009` and recommended removal; verified `env.ts`/`api-env.test.ts` changes valid; verified `postgresql.conf.backup-20261226-130554` exists; `37/37` backend and `33/33` frontend tests passed).
+
+## 17. Phase 14A — Vercel Multi-Service Architecture, Cloud DB & Private Storage Planning
+- **Status:** **PASS WITH ISSUES** (Completed repository audit, Vercel Services design, Neon/Supabase/Prisma/Aurora comparison, R2/Vercel Blob/S3/Supabase Storage comparison, 4.5 MB serverless limit analysis, cost model, and 14B–14G roadmap; awaiting owner provider/region decisions).
+
+## 18. Phase 14B — Vercel Multi-Service Configuration & Local Integration Validation
+- **Status:** **PASS WITH ISSUES** (Validated root `vercel.json` Services config via `test_vercel_services_config.py`, FastAPI `app.main:app` import, same-origin `/api/v1` frontend build, `38/38` backend & `33/33` frontend tests; `vercel dev` not executed because Vercel CLI is not installed and `npx vercel` timed out).
+
+## 19. Phase 14B.1 — Vercel Build Failure & Warning Remediation
+- **Status:** **PASS WITH ISSUES** (Resolved production `VITE_API_BASE_URL` build failure via same-origin `/api/v1` default in `env.ts`; verified `npm run build` succeeds without env injection; classified FastAPI static, `cache-dir`, `eslint@9.39.5`, and `esbuild@0.25.12` warnings).

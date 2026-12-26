@@ -1,4 +1,5 @@
 export const LOCAL_DEV_API_BASE_URL = "http://localhost:8000/api/v1";
+export const SAME_ORIGIN_PROD_API_BASE_URL = "/api/v1";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
@@ -71,9 +72,7 @@ export function resolveApiBaseUrl(params: {
   }
 
   if (!trimmed) {
-    throw new Error(
-      "VITE_API_BASE_URL is required for production builds (expected https://<owner-controlled-api-domain>/api/v1). Refusing to fall back to localhost."
-    );
+    return SAME_ORIGIN_PROD_API_BASE_URL;
   }
 
   return validateApiUrl(trimmed, true);
