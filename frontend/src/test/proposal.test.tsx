@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProposalWorkspacePanel } from "@/features/tenders/ProposalWorkspacePanel";
@@ -109,8 +109,7 @@ describe("ProposalWorkspacePanel", () => {
     expect(screen.getByText("Company registration number")).toBeInTheDocument();
 
     const editor = screen.getByLabelText(/Section Content/i);
-    await user.clear(editor);
-    await user.type(editor, "Updated cover page");
+    fireEvent.change(editor, { target: { value: "Updated cover page" } });
     await user.click(screen.getByRole("button", { name: /Save Section/i }));
 
     await waitFor(

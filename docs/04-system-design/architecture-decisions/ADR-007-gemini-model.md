@@ -1,7 +1,7 @@
-# ADR-007: Gemini Model Selection & SDK Configuration
+# ADR-007: AI Provider Strategy — Deterministic-Only Initial Launch (`D-007`)
 
-- **Status:** Proposed (Recommended)
-- **Date:** 2026-12-25
+- **Status:** Accepted (Deterministic-Only Initial Launch; Live Gemini Deferred)
+- **Date:** 2026-12-25 (Owner Decision Recorded: 2026-12-26)
 
 ## 1. Problem
 Select the Gemini API SDK and default model for structured requirement extraction, compliance explanation, Q&A, and proposal drafting, based on current official Google Gemini documentation (`ai.google.dev`).
@@ -16,7 +16,8 @@ Select the Gemini API SDK and default model for structured requirement extractio
 | **Standard Pricing** | `$0.30` / 1M input tokens; `$2.50` / 1M output tokens | `$1.25` / 1M input tokens; `$10.00` / 1M output tokens |
 | **Latency & Cost Fit** | Low latency, ~4x cheaper — ideal default for MVP extraction & Q&A | Higher reasoning depth for complex/ambiguous fallback |
 
-## 3. Recommendation & Consequences
-- **Default Model:** `gemini-2.5-flash` configured via `GEMINI_MODEL` environment variable (never hardcoded), using the official **`google-genai`** Python SDK with `temperature=0.0` and Pydantic `response_schema`.
-- **Fallback/Override:** Keep `GEMINI_MODEL` configurable so `gemini-2.5-pro` can be selected for evaluation or complex tenders without code changes.
-- **Human Approval:** Required at Milestone Gate `G3`.
+## 3. Approved Decision (`D-007`, 2026-12-26) & Consequences
+- **Approved Initial Release Mode:** **Deterministic-only initial launch.** Live Gemini API calls are **not** enabled and `GEMINI_API_KEY` is **not** required or requested for deployment.
+- **Retained Capabilities:** PyMuPDF page-aware extraction, PostgreSQL `tsvector` lexical retrieval, deterministic candidate evidence matching, `BR-004` human compliance review, and 13-section deterministic proposal drafting + `.docx` export.
+- **Provider Abstraction:** `AIProviderAdapter` (`UnconfiguredAIProvider`) and `AIAnswerProvider` (`UnconfiguredAIAnswerProvider`) remain intact so future owner-approved LLM integration can be enabled without architectural rewrite, while clearly labeling AI generation as unavailable (`503` / `provider_unavailable`) in UI and API responses.
+- **Future Model Candidate:** `gemini-2.5-flash` via `google-genai` remains the documented candidate if generative AI is later approved in a subsequent release.

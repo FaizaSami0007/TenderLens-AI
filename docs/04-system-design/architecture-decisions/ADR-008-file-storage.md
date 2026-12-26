@@ -1,7 +1,7 @@
-# ADR-008: File Storage — Abstracted Private Storage (Local Dev + S3-Compatible Production)
+# ADR-008: File Storage — Single-Instance Persistent Private Disk (`D-008`)
 
-- **Status:** Proposed (Recommended)
-- **Date:** 2026-12-25
+- **Status:** Accepted (Single-Instance Persistent Private Disk)
+- **Date:** 2026-12-25 (Owner Decision Recorded: 2026-12-26)
 
 ## 1. Problem
 Store uploaded tender PDFs and company evidence documents privately outside public web roots, surviving ephemeral container restarts in production (Render).
@@ -11,7 +11,7 @@ Store uploaded tender PDFs and company evidence documents privately outside publ
 2. **Database BLOB (`BYTEA`):** Bloats PostgreSQL backups and memory.
 3. **`StorageAdapter` abstraction:** `LocalStorageAdapter` (dev) + `S3CompatibleStorageAdapter` (Cloudflare R2 / AWS S3 / Supabase Storage in prod) using opaque UUID `storage_key`s.
 
-## 3. Recommendation & Consequences
-Adopt **`StorageAdapter` abstraction**: `LocalStorageAdapter` (`UPLOAD_DIR=./storage/uploads`) in development, and **`S3CompatibleStorageAdapter`** (e.g., Cloudflare R2 or S3) in production.
-- **Consequences:** Files are never stored under public static routes and never indexed by original filename. Downloads stream through authenticated backend endpoints after `company_id` authorization checks.
-- **Human Approval:** Required at Milestone Gate `G3`.
+## 3. Approved Decision (`D-008`, 2026-12-26) & Consequences
+Adopt **`LocalStorageAdapter` backed by a durable persistent private disk** (`UPLOAD_DIR` mounted on a single Render backend instance) for the initial release, while retaining the `StorageAdapter` abstraction for future S3/R2 migration.
+- **Privacy & Security:** Uploads remain outside publicly served frontend directories, use opaque UUID `storage_key`s, enforce PDF magic-byte/size validation and path-traversal checks, and stream only after backend `company_id` authorization.
+- **Single-Instance & Backup Constraint:** Multi-instance horizontal scaling and shared distributed object storage are **out of scope** for the initial release. Both PostgreSQL and the persistent upload disk must be included in backup/recovery procedures (`D-010`).
