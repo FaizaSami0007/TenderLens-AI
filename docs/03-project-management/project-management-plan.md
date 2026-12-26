@@ -118,3 +118,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 24. Phase 14C.0 — Cloud PostgreSQL & Private Object Storage Evaluation
 - **Status:** **PASS WITH ISSUES** (Phase 14B closed green on GitHub Actions run #20 / `2cd8b3c`; evaluated Neon/Supabase/Aurora and R2/Vercel Blob/S3/Supabase Storage with current pricing, compatibility audit, `D-010` backup strategy, and Owner Decision Register `PENDING OWNER APPROVAL`).
+
+## 25. Phase 14C.0.1 — Final Cloud Selection, Budget & Decision Gate
+- **Status:** **PASS WITH ISSUES** (Finalized Neon Launch + daily encrypted `pg_dump` in R2 for lowest-cost `D-010` compliance, `ap-south-1`/`bom1`/`apac` co-location, `~$31–$47/mo` small-prod budget, and 14C.1/14D/14E scope; all 8 decisions `PENDING OWNER APPROVAL`).

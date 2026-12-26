@@ -38,6 +38,7 @@
 | 0.14.5 | 2026-12-26 | Phase 14B.4–14B.5 CI Verification & Closure Audit: `docker-verify` & `frontend-ci` confirmed `success` on `90a59c4` (run `51944038737`); `backend-ci` Step #9 `Run Pytest suite` failed (`403 Forbidden` on log download, `docs/phase14b5/`) | Phase 14B.5 Closure Blocked |
 | 0.14.6 | 2026-12-26 | Phase 14B.6 `APP_ENV` Test Isolation Fix: isolated `test_default_dev_settings_load` & `test_production_rejects_default_secret` via `monkeypatch.delenv` (`test_config.py`), verified `8/8` under `APP_ENV=test`, `40/40` backend & `33/33` frontend (`docs/phase14b6/`) | Phase 14B.6 CI Prep |
 | 0.14.7 | 2026-12-26 | Phase 14C.0 Cloud PostgreSQL & Private Object Storage Evaluation: verified Neon vs Supabase/Aurora & R2 vs Vercel Blob/S3 pricing, compatibility audit, `D-010` backup/migration plan & Owner Decision Register (`docs/phase14c0/`) | Phase 14C.0 Cloud Eval |
+| 0.14.8 | 2026-12-26 | Phase 14C.0.1 Final Cloud Provider Selection & Budget Gate: verified R2 location hints/jurisdictions & Vercel `bom1`/`fra1` regions, lowest-cost `D-010` plan (Neon Launch + encrypted R2 dumps), `~$31–$47/mo` budget (`docs/phase14c01/`) | Phase 14C.0.1 Decision Gate |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.
