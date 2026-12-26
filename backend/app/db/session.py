@@ -2,19 +2,40 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 
-_settings = get_settings()
 
-engine = create_engine(
-    _settings.DATABASE_URL,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-)
+def build_engine(settings: Settings | None = None) -> Engine:
+    """Build a SQLAlchemy engine tuned for either serverless NullPool or local QueuePool."""
+    cfg = settings or get_settings()
+    connect_args: dict[str, object] = {
+        "connect_timeout": cfg.DB_CONNECT_TIMEOUT_SECONDS,
+        "options": f"-c statement_timeout={cfg.DB_STATEMENT_TIMEOUT_MS}",
+    }
+
+    if cfg.effective_db_pool_mode == "nullpool":
+        return create_engine(
+            cfg.DATABASE_URL,
+            poolclass=NullPool,
+            pool_pre_ping=True,
+            connect_args=connect_args,
+        )
+
+    return create_engine(
+        cfg.DATABASE_URL,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+        pool_recycle=300,
+        connect_args=connect_args,
+    )
+
+
+engine = build_engine()
 
 SessionLocal = sessionmaker(
     bind=engine,

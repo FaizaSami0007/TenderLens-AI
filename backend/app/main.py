@@ -44,6 +44,8 @@ def create_app() -> FastAPI:
         response.headers.setdefault(
             "Referrer-Policy", "strict-origin-when-cross-origin"
         )
+        if request.url.path.startswith(settings.API_V1_PREFIX):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     register_exception_handlers(app)

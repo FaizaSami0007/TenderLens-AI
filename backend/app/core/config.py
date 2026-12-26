@@ -1,13 +1,48 @@
-"""Centralized Pydantic Settings configuration with production secret validation."""
+"""Centralized Pydantic Settings configuration with production secret and DB URL validation."""
 
+import os
 from functools import lru_cache
 from typing import Literal
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_SECRET_DEFAULT = "dev-only-insecure-secret-replace-in-production-min-32-chars"
+_LOCAL_DEV_DB_DEFAULT = "postgresql+psycopg://postgres:postgres@localhost:5432/tenderlens"
+_ALLOWED_DB_SCHEMES = {"postgresql", "postgresql+psycopg", "postgresql+psycopg2"}
+
+
+def redact_database_url(url: str) -> str:
+    """Return a sanitized database URL with credentials masked for safe logging."""
+    if not url:
+        return "<unset>"
+    try:
+        parsed = urlparse(url)
+        if not parsed.scheme or not parsed.netloc:
+            return "<redacted-invalid-url>"
+        host = parsed.hostname or ""
+        port = f":{parsed.port}" if parsed.port else ""
+        if parsed.username:
+            netloc = f"{parsed.username}:***@{host}{port}"
+        else:
+            netloc = f"{host}{port}"
+        return urlunparse((parsed.scheme, netloc, parsed.path, "", "", ""))
+    except Exception:
+        return "<redacted-url>"
+
+
+def validate_postgres_url(url: str, *, field_name: str) -> None:
+    """Validate that a PostgreSQL connection string uses a supported scheme and host."""
+    if not url or not url.strip():
+        raise ValueError(f"{field_name} must not be empty.")
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in _ALLOWED_DB_SCHEMES:
+        raise ValueError(
+            f"{field_name} must use a PostgreSQL scheme ({', '.join(sorted(_ALLOWED_DB_SCHEMES))})."
+        )
+    if not parsed.hostname or not parsed.path or parsed.path == "/":
+        raise ValueError(f"{field_name} must include a valid host and database name.")
 
 
 class Settings(BaseSettings):
@@ -26,10 +61,14 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     LOG_LEVEL: str = "INFO"
 
-    DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/tenderlens"
+    DATABASE_URL: str = _LOCAL_DEV_DB_DEFAULT
+    DIRECT_DATABASE_URL: str = _LOCAL_DEV_DB_DEFAULT
     TEST_DATABASE_URL: str = (
         "postgresql+psycopg://postgres:postgres@localhost:5432/tenderlens_test"
     )
+    DB_POOL_MODE: Literal["auto", "pooled", "nullpool"] = "auto"
+    DB_CONNECT_TIMEOUT_SECONDS: int = Field(default=5, ge=1, le=30)
+    DB_STATEMENT_TIMEOUT_MS: int = Field(default=15000, ge=1000, le=120000)
 
     JWT_SECRET_KEY: SecretStr = Field(default=SecretStr(_DEV_SECRET_DEFAULT))
     JWT_ALGORITHM: str = "HS256"
@@ -49,9 +88,24 @@ class Settings(BaseSettings):
         """Return parsed list of allowed CORS origins."""
         return [origin.strip() for origin in self.FRONTEND_ORIGIN.split(",") if origin.strip()]
 
+    @property
+    def effective_db_pool_mode(self) -> Literal["pooled", "nullpool"]:
+        """Resolve whether SQLAlchemy should use NullPool (serverless) or QueuePool."""
+        if self.DB_POOL_MODE in ("pooled", "nullpool"):
+            return self.DB_POOL_MODE
+        if os.environ.get("VERCEL") == "1" or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+            return "nullpool"
+        return "pooled"
+
     @model_validator(mode="after")
-    def validate_production_settings(self) -> "Settings":
-        """Fail fast when production runs with missing or insecure secrets."""
+    def validate_database_and_production_settings(self) -> "Settings":
+        """Validate PostgreSQL URLs and fail fast when production has insecure settings."""
+        validate_postgres_url(self.DATABASE_URL, field_name="DATABASE_URL")
+        if self.DIRECT_DATABASE_URL:
+            validate_postgres_url(
+                self.DIRECT_DATABASE_URL, field_name="DIRECT_DATABASE_URL"
+            )
+
         if self.APP_ENV == "production":
             secret = self.JWT_SECRET_KEY.get_secret_value()
             if not secret or secret == _DEV_SECRET_DEFAULT or len(secret) < 32:
@@ -60,8 +114,15 @@ class Settings(BaseSettings):
                 )
             if self.DEBUG:
                 raise ValueError("DEBUG must be false in production.")
-            if not self.DATABASE_URL:
-                raise ValueError("DATABASE_URL must be configured in production.")
+            if not self.DIRECT_DATABASE_URL:
+                raise ValueError(
+                    "DIRECT_DATABASE_URL must be explicitly configured in production."
+                )
+            direct_host = (urlparse(self.DIRECT_DATABASE_URL).hostname or "").lower()
+            if "-pooler" in direct_host:
+                raise ValueError(
+                    "DIRECT_DATABASE_URL must point to a direct endpoint, not a -pooler host."
+                )
             if not self.cors_origins:
                 raise ValueError("FRONTEND_ORIGIN must be configured in production.")
             for origin in self.cors_origins:

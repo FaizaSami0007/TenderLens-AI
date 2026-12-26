@@ -181,6 +181,12 @@ export const apiClient = {
       skipAuthHandler: true,
     }),
 
+  refresh: () =>
+    request<TokenResponse>("/auth/refresh", {
+      method: "POST",
+      skipAuthHandler: true,
+    }),
+
   logout: () =>
     request<{ message: string }>("/auth/logout", {
       method: "POST",

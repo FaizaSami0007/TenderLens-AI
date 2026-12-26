@@ -1,4 +1,4 @@
-"""Health and database readiness endpoint."""
+"""Health liveness and database readiness endpoints."""
 
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
@@ -10,6 +10,14 @@ from app.schemas.common import HealthResponse
 router = APIRouter()
 
 
+@router.get("/health/live")
+def liveness_check() -> dict[str, str]:
+    """Confirm FastAPI process liveness without querying PostgreSQL."""
+    settings = get_settings()
+    return {"status": "alive", "environment": settings.APP_ENV}
+
+
+@router.get("/health/ready", response_model=HealthResponse)
 @router.get("/health", response_model=HealthResponse)
 def health_check() -> JSONResponse | HealthResponse:
     """Return application liveness and PostgreSQL readiness without leaking internals."""

@@ -121,3 +121,30 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 25. Phase 14C.0.1 — Final Cloud Selection, Budget & Decision Gate
 - **Status:** **PASS WITH ISSUES** (Finalized Neon Launch + daily encrypted `pg_dump` in R2 for lowest-cost `D-010` compliance, `ap-south-1`/`bom1`/`apac` co-location, `~$31–$47/mo` small-prod budget, and 14C.1/14D/14E scope; all 8 decisions `PENDING OWNER APPROVAL`).
+
+## 26. Phase 14C.0.2 — Zero-Cost Cloud Selection, Free-Tier Validation & Decision Revision
+- **Status:** **PASS WITH ISSUES** (Validated `$0/mo` academic pilot using Neon Free, Cloudflare R2 Free Allowance [card on file required], and Vercel Hobby [non-commercial only, 4.5 MB body limit requiring direct-to-R2 presigned uploads]; documented D-010 6h PITR gap and updated `PHASE14C01_OWNER_APPROVAL_REGISTER.md`; all 10 decisions `PENDING OWNER APPROVAL`).
+
+## 27. Phase 14C.0.3 — Zero-Billing-Risk Cloud Architecture & Provider Re-evaluation
+- **Status:** **PASS** (Rejected Cloudflare R2 as `REJECTED — BILLING RISK` due to mandatory payment card; selected **Option A: Vercel Hobby + Neon Free + Backblaze B2 Free Tier [10 GB, no card, S3-compatible presigned PUT/GET for 20 MB PDFs, native versioning]** with **Option B: Self-Hosted Local** fallback; documented D-010 pilot posture; all 15 decisions in `PHASE14C03_ZERO_BILLING_RISK_DECISION_REGISTER.md` `PENDING OWNER APPROVAL`).
+
+## 28. Phase 14C.0.4 — Final Zero-Billing-Risk Evidence Audit & Approval Gate
+- **Status:** **PASS** (Independently verified Neon Free, Backblaze B2 Free [private buckets, `403` cap enforcement, mandatory lifecycle rule for versioned objects], and Vercel Hobby Services [`vercel.json` compatible, `4.5 MB` body limit]; documented combined cloud flow, self-hosted comparison, and D-010 pilot posture in `docs/phase14c04/`; all 16 decisions `PENDING OWNER APPROVAL`).
+
+## 29. Phase 14C.0.5 — Final Owner Approval Gate, Safeguards & Phase 14C.1 Readiness
+- **Status:** **PASS — APPROVAL-READINESS GATE** (Reconciled 14C.0.1–14C.0.4 registers, defined 5-stage explicit approval boundary, documented zero-billing safeguards, prepared WP1–WP8 Phase 14C.1 blueprint, rollback plan, and phase boundaries in `docs/phase14c05/`; Phase 14C.1 NOT started; all decisions `PENDING OWNER APPROVAL`).
+
+## 30. Phase 14C.1A — Neon PostgreSQL 17 Code Preparation & Offline Verification
+- **Status:** **PASS** (Separated `DATABASE_URL` and `DIRECT_DATABASE_URL`, added `NullPool`/`QueuePool` serverless `build_engine`, `/api/v1/health/live` & `/health/ready`, `OperationalError` -> `503 DATABASE_UNAVAILABLE`, Alembic `DIRECT_DATABASE_URL` resolution, `test_neon_db_readiness.py`, and `docs/phase14c1a/`; verified in Phase 14C.1A.1 with `ruff check app tests migrations` exit `0` and `47/47` full `pytest -q` passing against final working tree; zero cloud accounts/credentials/migrations executed).
+
+## 31. Phase 14C.1B.0 — Neon Live Integration Authorization Readiness Assessment
+- **Status:** **PASS — AUTHORIZATION READINESS COMPLETE** (Prepared 5-stage authorization matrix, Neon technical readiness & unverified assumptions, zero-billing precheck, secret-handling plan, 12-step live-integration runbook, rollback plan, and risk register in `docs/phase14c1b0/`; Phase 14C.1B NOT started; zero live Neon actions authorized or performed).
+
+## 32. Phase 14C.1C — Vercel Frontend + Cloudflare Quick Tunnel + Local FastAPI + PG 17
+- **Status:** **PASS — OFFLINE ADAPTATION & VERIFICATION COMPLETE** (Removed Neon & Backblaze B2 from active academic pilot scope while retaining historical ADRs; added `Cache-Control: no-store` on `/api/v1/*`, `test_tunnel_proxy_readiness.py`, `scripts/start_local_pilot.ps1`, and `docs/phase14c1c/`; verified `ruff` exit `0`, `49/49` backend `pytest`, frontend `eslint`/`tsc`/`33/33` Vitest/`vite build`; live `cloudflared` & Vercel deployment remain manual owner steps).
+
+## 33. Phase 14C.1C.1 — Cloudflare Quick Tunnel Setup, Local Backend Preflight & Auth Verification
+- **Status:** **PASS WITH ACTION REQUIRED** (Verified `postgresql-x64-17` running on `127.0.0.1:5432`, `127.0.0.1:8000` `/api/v1/health` `200`, auth/CORS/cookie readiness [`18/18` auth/health/proxy pytest, `33/33` Vitest], `winget` available, and `cloudflared` not yet installed; public tunnel **NOT STARTED** awaiting explicit owner approval and `uvicorn` restart).
+
+## 34. Phase 14C.1C.2 — Authentication Continuity & Production Configuration Readiness
+- **Status:** **PASS** (Implemented `POST /api/v1/auth/refresh` with `token_version` rotation/replay protection and production `Origin` CSRF check, added `apiClient.refresh()`, hardened `scripts/start_local_pilot.ps1` with `-Production` & `get_settings()` preflight, and verified `ruff` exit `0`, `51/51` backend `pytest`, frontend `eslint`/`tsc`/`33/33` Vitest/`vite build`; `cloudflared` & tunnel remain unstarted awaiting owner approval).

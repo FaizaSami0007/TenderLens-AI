@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 
 class AppError(Exception):
@@ -88,6 +89,28 @@ def register_exception_handlers(app: FastAPI) -> None:
             code="VALIDATION_ERROR",
             message="Request validation failed.",
             details=safe_details,
+        )
+
+    @app.exception_handler(OperationalError)
+    async def handle_db_operational_error(
+        request: Request, exc: OperationalError
+    ) -> JSONResponse:
+        return _error_response(
+            request=request,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="DATABASE_UNAVAILABLE",
+            message="The database service is temporarily unavailable.",
+        )
+
+    @app.exception_handler(SQLAlchemyError)
+    async def handle_sqlalchemy_error(
+        request: Request, exc: SQLAlchemyError
+    ) -> JSONResponse:
+        return _error_response(
+            request=request,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="DATABASE_ERROR",
+            message="A database processing error occurred.",
         )
 
     @app.exception_handler(Exception)

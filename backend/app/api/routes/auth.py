@@ -1,15 +1,17 @@
 """Authentication endpoints: register, login, logout, and current-user identity."""
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import AuthContext, get_current_auth
 from app.core.config import get_settings
+from app.core.exceptions import AppError
 from app.db.session import get_db
 from app.schemas.auth import LoginRequest, LogoutResponse, RegisterRequest, TokenResponse
 from app.schemas.user import CurrentUserResponse
 from app.services.auth_service import (
     authenticate_user,
+    refresh_user_session,
     register_user_and_company,
     revoke_user_tokens,
 )
@@ -81,6 +83,34 @@ def read_current_user(auth: AuthContext = Depends(get_current_auth)) -> CurrentU
     )
 
 
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_session(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """Rotate refresh cookie and issue a fresh access token with origin CSRF check."""
+    settings = get_settings()
+    origin = request.headers.get("origin")
+    if settings.APP_ENV == "production" and origin and origin not in settings.cors_origins:
+        raise AppError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="CSRF_ORIGIN_MISMATCH",
+            message="Cross-origin refresh request rejected.",
+        )
+    raw_refresh = request.cookies.get(_REFRESH_COOKIE_NAME)
+    user, membership, access_token, new_refresh_token = refresh_user_session(
+        db, raw_refresh
+    )
+    _set_refresh_cookie(response, new_refresh_token)
+    return TokenResponse(
+        access_token=access_token,
+        user_id=user.id,
+        company_id=membership.company_id,
+        role=membership.role,
+    )
+
+
 @router.post("/logout", response_model=LogoutResponse)
 def logout(
     response: Response,
@@ -88,9 +118,14 @@ def logout(
     db: Session = Depends(get_db),
 ) -> LogoutResponse:
     """Revoke active tokens for the user and clear the refresh cookie."""
+    settings = get_settings()
+    is_prod = settings.APP_ENV == "production"
     revoke_user_tokens(db, auth.user)
     response.delete_cookie(
         key=_REFRESH_COOKIE_NAME,
-        path=f"{get_settings().API_V1_PREFIX}/auth",
+        path=f"{settings.API_V1_PREFIX}/auth",
+        httponly=True,
+        secure=is_prod,
+        samesite="none" if is_prod else "lax",
     )
     return LogoutResponse(message="Successfully logged out.")

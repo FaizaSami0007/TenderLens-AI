@@ -1,7 +1,9 @@
 """Authentication and workspace onboarding business logic."""
 
+import uuid
 from datetime import UTC, datetime
 
+import jwt
 from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +12,7 @@ from app.core.exceptions import AppError
 from app.core.security import (
     create_access_token,
     create_refresh_token,
+    decode_token,
     hash_password,
     verify_password,
 )
@@ -117,6 +120,71 @@ def authenticate_user(
         token_version=user.token_version,
     )
     return user, membership, access_token, refresh_token
+
+
+def refresh_user_session(
+    db: Session, refresh_token: str | None
+) -> tuple[User, CompanyMembership, str, str]:
+    """Validate refresh JWT, enforce token_version replay protection, and rotate tokens."""
+    if not refresh_token:
+        raise AppError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_REFRESH_TOKEN",
+            message="Refresh session is missing or expired.",
+        )
+
+    try:
+        payload = decode_token(refresh_token, expected_type="refresh")
+        user_id = uuid.UUID(str(payload["sub"]))
+        company_id = uuid.UUID(str(payload["cid"]))
+        token_version = int(payload["tv"])
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError) as exc:
+        raise AppError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_REFRESH_TOKEN",
+            message="Refresh session is invalid or expired.",
+        ) from exc
+
+    user = db.get(User, user_id)
+    if user is None or not user.is_active or user.token_version != token_version:
+        raise AppError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_REFRESH_TOKEN",
+            message="Refresh session has been revoked.",
+        )
+
+    membership = db.scalar(
+        select(CompanyMembership).where(
+            CompanyMembership.user_id == user.id,
+            CompanyMembership.company_id == company_id,
+            CompanyMembership.is_active.is_(True),
+        )
+    )
+    if membership is None:
+        raise AppError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="NO_ACTIVE_WORKSPACE",
+            message="No active company workspace found for this account.",
+        )
+
+    # Rotate token_version so any prior refresh token cannot be replayed
+    user.token_version += 1
+    db.commit()
+    db.refresh(user)
+
+    new_access_token = create_access_token(
+        user_id=user.id,
+        company_id=membership.company_id,
+        role=membership.role,
+        token_version=user.token_version,
+    )
+    new_refresh_token = create_refresh_token(
+        user_id=user.id,
+        company_id=membership.company_id,
+        role=membership.role,
+        token_version=user.token_version,
+    )
+    return user, membership, new_access_token, new_refresh_token
 
 
 def revoke_user_tokens(db: Session, user: User) -> None:
