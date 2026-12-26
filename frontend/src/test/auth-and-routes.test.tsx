@@ -102,7 +102,7 @@ describe("Authentication & Route Protection", () => {
     await user.type(screen.getByLabelText(/work email/i), "ayesha@isb.pk");
     await user.type(screen.getByLabelText(/company name/i), "ISB Tech");
     await user.type(screen.getByLabelText(/^password/i, { selector: "input" }), "Password123");
-    await user.type(screen.getByLabelText(/confirm password/i), "Mismatch123");
+    await user.type(screen.getByLabelText(/confirm password/i, { selector: "input" }), "Mismatch123");
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(screen.getByRole("alert")).toHaveTextContent("Passwords do not match.");

@@ -215,3 +215,90 @@ describe("Registration flow without auto-login", () => {
     });
   });
 });
+
+describe("Independent password visibility controls on RegisterPage", () => {
+  it("toggles Password and Confirm Password visibility independently without submitting or losing values", async () => {
+    const registerSpy = vi.spyOn(apiClient, "register");
+    const user = userEvent.setup({ delay: null });
+    renderRegistrationApp("/register");
+
+    const pwdInput = screen.getByPlaceholderText(
+      "At least 8 characters with a letter & number",
+    ) as HTMLInputElement;
+    const confirmInput = screen.getByPlaceholderText("Re-enter password") as HTMLInputElement;
+
+    await user.type(pwdInput, "Password123");
+    await user.type(confirmInput, "Password123");
+
+    // 1. Both initially masked
+    expect(pwdInput.type).toBe("password");
+    expect(confirmInput.type).toBe("password");
+    expect(pwdInput.className).toContain("pr-10");
+    expect(confirmInput.className).toContain("pr-10");
+
+    // 2. Click first eye -> only Password visible
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(pwdInput.type).toBe("text");
+    expect(confirmInput.type).toBe("password");
+    expect(pwdInput.value).toBe("Password123");
+    expect(confirmInput.value).toBe("Password123");
+
+    // 3. Click first eye again -> both hidden
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(pwdInput.type).toBe("password");
+    expect(confirmInput.type).toBe("password");
+
+    // 4. Click second eye -> only Confirm Password visible
+    await user.click(screen.getByRole("button", { name: "Show confirm password" }));
+    expect(pwdInput.type).toBe("password");
+    expect(confirmInput.type).toBe("text");
+
+    // 5. Click first eye while second is visible -> both visible simultaneously
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(pwdInput.type).toBe("text");
+    expect(confirmInput.type).toBe("text");
+
+    // 6. Click second eye -> Confirm Password hidden, Password stays visible
+    await user.click(screen.getByRole("button", { name: "Hide confirm password" }));
+    expect(pwdInput.type).toBe("text");
+    expect(confirmInput.type).toBe("password");
+
+    // 7. Click first eye -> both hidden simultaneously
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(pwdInput.type).toBe("password");
+    expect(confirmInput.type).toBe("password");
+
+    // Values unchanged and form was never submitted by eye clicks
+    expect(pwdInput.value).toBe("Password123");
+    expect(confirmInput.value).toBe("Password123");
+    expect(registerSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports keyboard toggling and preserves password validation", async () => {
+    const registerSpy = vi.spyOn(apiClient, "register");
+    const user = userEvent.setup({ delay: null });
+    renderRegistrationApp("/register");
+
+    const pwdInput = screen.getByPlaceholderText(
+      "At least 8 characters with a letter & number",
+    ) as HTMLInputElement;
+    const confirmInput = screen.getByPlaceholderText("Re-enter password") as HTMLInputElement;
+
+    await user.type(screen.getByPlaceholderText("Tariq Mahmood"), "Tariq Mahmood");
+    await user.type(screen.getByPlaceholderText("tariq@lahoresoft.pk"), "tariq@lahoresoft.pk");
+    await user.type(screen.getByPlaceholderText("LahoreSoft Pvt Ltd"), "LahoreSoft Pvt Ltd");
+    await user.type(pwdInput, "Password123");
+    await user.type(confirmInput, "Password456");
+
+    const showConfirmBtn = screen.getByRole("button", { name: "Show confirm password" });
+    showConfirmBtn.focus();
+    await user.keyboard("{Enter}");
+
+    expect(confirmInput.type).toBe("text");
+    expect(pwdInput.type).toBe("password");
+
+    await user.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+    expect(registerSpy).not.toHaveBeenCalled();
+  });
+});
