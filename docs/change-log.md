@@ -17,6 +17,7 @@
 | 0.11.0 | 2026-12-25 | Phase 10 Bid Preparation & Proposal Drafting: Alembic 0007, 13-section deterministic drafting, Compliance Response Matrix, immutable versioning/restore, OOXML `.docx` export, Proposal Workspace UI & tests | Phase 10 Proposals |
 | 0.11.1 | 2026-12-26 | Phase 11 System-Wide QA & Release Readiness: E2E/IDOR/DOCX/latency verification (`test_phase11_qa.py`), Vitest timeout stabilization (`DEF-P11-01`/`02`), 33/33 pytest, 24/24 Vitest & QA reports | Phase 11 QA |
 | 0.12.0 | 2026-12-26 | Phase 12 Deployment Preparation & Handover: `backend/Dockerfile`, `.dockerignore`, `.env.production.example`, `frontend/vercel.json`, `.github/workflows/ci.yml`, `scripts/smoke_test.py` & `docs/08-deployment/` runbooks | Phase 12 Deployment |
+| 0.12.1 | 2026-12-26 | Phase 12A Blocker Resolution & Staging Readiness: `react-router-dom@^7.18.8` (`0` prod vulnerabilities), isolated `pg_dump`/`pg_restore` test (`22` tables), blocker register & verification docs | Phase 12A Readiness |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

@@ -146,17 +146,17 @@ describe("ComplianceCenterPage", () => {
 
     await waitFor(
       () => {
-        expect(
-          screen.getByText(/Potentially relevant evidence — human review required/i)
-        ).toBeInTheDocument();
+        expect(screen.getByText("secp_cert.pdf")).toBeInTheDocument();
       },
       { timeout: 3000 }
     );
 
     expect(
+      screen.getByText(/Potentially relevant evidence — human review required/i)
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(/Does not represent official procurement eligibility/i)
     ).toBeInTheDocument();
-    expect(screen.getByText("secp_cert.pdf")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Attach Evidence" }));
     expect(attachSpy).toHaveBeenCalledWith("r1", "d1", undefined);

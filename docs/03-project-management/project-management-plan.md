@@ -37,6 +37,7 @@ Requirements → UX flows → architecture/data/API design → backend/frontend 
 - **G6 — Bid preparation & proposal drafting (Closed — PASS):** Deterministic 13-section drafting, Compliance Response Matrix, immutable snapshots/restore, private `.docx` export, Alembic 0007, Proposal Workspace UI & 32/32 pytest + 24/24 Vitest verified (Phase 10 deliverable).
 - **G6b — System-wide QA & release readiness (PASS WITH ISSUES):** E2E, IDOR/security, DOCX OOXML/CRC, latency, 33/33 pytest & 24/24 Vitest verified; `ADR-007` remains Proposed and live Chrome/Word visual checks deferred (Phase 11 deliverable).
 - **G7 — Deployment preparation & handover (PASS WITH ISSUES):** `Dockerfile`, `.dockerignore`, `.env.production.example`, `vercel.json`, `.github/workflows/ci.yml`, `scripts/smoke_test.py` & `docs/08-deployment/` handover complete; cloud staging/prod cutover awaits owner approvals (`ADR-007`, `ADR-008`, hosting credentials) (Phase 12 deliverable).
+- **G7a — Deployment blocker resolution & staging readiness (PASS WITH ISSUES):** Upgraded `react-router-dom` to `^7.18.8` (`0` prod `npm audit` vulnerabilities), verified isolated `pg_dump`/`pg_restore` (`22` tables, `93,313` bytes), and confirmed 33/33 pytest + 24/24 Vitest; Docker build & external owner approvals remain pending (Phase 12A deliverable).
 - **G4 — Vertical slice works:** upload → extract → display source-linked requirements.
 - **G5 — Core workflow works:** evidence matching and compliance review.
 - **G6 — Quality gate:** test evidence, usability findings and security checks reviewed.
