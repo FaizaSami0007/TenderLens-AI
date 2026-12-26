@@ -35,6 +35,7 @@
 | 0.14.2 | 2026-12-26 | Phase 14B.1 Vercel Services Build Failure & Warning Remediation: defaulted production `resolveApiBaseUrl` to same-origin `/api/v1` in `env.ts`, verified `npm run build` without env injection, and documented static/npm/ESLint/esbuild warnings (`docs/phase14b1/`) | Phase 14B.1 Build Fix |
 | 0.14.3 | 2026-12-26 | Phase 14B.2 Backend CI & Docker Verification Diagnosis: identified failing run `51932244054` (`backend-ci` Step #6, `docker-verify` Step #5); blocked on `403 Forbidden` log access (`docs/phase14b2/`) | Phase 14B.2 CI Blocked |
 | 0.14.4 | 2026-12-26 | Phase 14B.3 Missing Storage Package Remediation: anchored `/storage/` & `/uploads/` in `.gitignore`/`.dockerignore`, added `backend/.dockerignore`, `test_packaging_integrity.py`, and CI package checks (`39/39` backend, `33/33` frontend) | Phase 14B.3 Packaging Fix |
+| 0.14.5 | 2026-12-26 | Phase 14B.4–14B.5 CI Verification & Closure Audit: `docker-verify` & `frontend-ci` confirmed `success` on `90a59c4` (run `51944038737`); `backend-ci` Step #9 `Run Pytest suite` failed (`403 Forbidden` on log download, `docs/phase14b5/`) | Phase 14B.5 Closure Blocked |
 
 ## Versioning & Documentation Rules
 - **Project versioning:** Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 (`0.x.y`) is used during baseline and MVP development.

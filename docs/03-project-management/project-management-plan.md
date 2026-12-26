@@ -109,3 +109,6 @@ A feature is done when acceptance criteria pass, relevant tests pass, loading/em
 
 ## 21. Phase 14B.3 — Missing Storage Package & CI Packaging Remediation
 - **Status:** **PASS WITH ISSUES** (Fixed unanchored `storage/` in `.gitignore`/`.dockerignore` that excluded `backend/app/services/storage/`, added `backend/.dockerignore` and `test_packaging_integrity.py`, verified `39/39` backend and `33/33` frontend tests locally; awaiting owner push to confirm remote `backend-ci` and `docker-verify` pass).
+
+## 22. Phase 14B.4–14B.5 — CI Verification & Phase 14B Closure
+- **Status:** **BLOCKED** (On run `51944038737` / commit `90a59c4`, `docker-verify` and `frontend-ci` are `success` and `backend-ci` Steps #1–#8 passed, while Step #9 `Run Pytest suite` failed; raw job logs returned `403 Forbidden` unauthenticated, awaiting owner-provided Pytest failure output).
