@@ -45,8 +45,26 @@ jobs:
           test -f app/services/storage/__init__.py
           python -c "from app.services.storage import LocalStorageAdapter, StorageAdapter; print('storage imports OK')"
           python -c "from app.main import app; print(app.title)"
+      - name: Initialize CI non-superuser app role
+        env:
+          PGPASSWORD: ci_test_password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d tenderlens_test -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tenderlens_app') THEN
+              CREATE ROLE tenderlens_app WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION LOGIN PASSWORD 'ci_app_password';
+            END IF;
+          END $$;
+          GRANT CONNECT ON DATABASE tenderlens_test TO tenderlens_app;
+          GRANT USAGE ON SCHEMA public TO tenderlens_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO tenderlens_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO tenderlens_app;
+          SQL
       - name: Run Pytest suite
         working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://tenderlens_app:ci_app_password@localhost:5432/tenderlens_test
         run: pytest -v
 
   frontend-ci:
