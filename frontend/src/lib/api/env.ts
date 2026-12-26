@@ -3,6 +3,17 @@ export const LOCAL_DEV_API_BASE_URL = "http://localhost:8000/api/v1";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 function validateApiUrl(value: string, requireHttps: boolean): string {
+  // Allow same-origin relative /api/v1 path (e.g. Vercel Services single-domain rewrite)
+  if (value.startsWith("/")) {
+    const normalized = value.replace(/\/+$/, "");
+    if (normalized !== "/api/v1") {
+      throw new Error(
+        `Invalid VITE_API_BASE_URL "${value}": relative path must be /api/v1.`
+      );
+    }
+    return normalized;
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(value);

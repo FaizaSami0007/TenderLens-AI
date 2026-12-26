@@ -61,4 +61,19 @@ describe("resolveApiBaseUrl", () => {
       })
     ).toBe("https://api.tenderlens.example/api/v1");
   });
+
+  it("accepts same-origin relative /api/v1 path in production for Vercel Services", () => {
+    expect(
+      resolveApiBaseUrl({
+        rawUrl: "/api/v1/",
+        isProd: true,
+      })
+    ).toBe("/api/v1");
+    expect(() =>
+      resolveApiBaseUrl({
+        rawUrl: "/other",
+        isProd: true,
+      })
+    ).toThrow(/relative path must be \/api\/v1/);
+  });
 });
