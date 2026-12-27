@@ -1,5 +1,8 @@
 """Authentication endpoints: register, login, logout, and current-user identity."""
 
+import logging
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
@@ -23,7 +26,35 @@ from app.services.auth_service import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 _REFRESH_COOKIE_NAME = "tl_refresh_token"
+
+
+def _is_allowed_refresh_origin(
+    request: Request, origin: str, cors_origins: list[str]
+) -> bool:
+    """Allow configured CORS origins or exact same-origin requests (e.g. Vercel Preview URLs)."""
+    if origin in cors_origins:
+        return True
+    parsed_origin = urlparse(origin)
+    origin_scheme = parsed_origin.scheme.lower()
+    origin_host = parsed_origin.netloc.lower()
+    if not origin_scheme or not origin_host:
+        return False
+
+    request_host = (
+        (request.headers.get("x-forwarded-host") or request.headers.get("host") or "")
+        .split(",")[0]
+        .strip()
+        .lower()
+    )
+    request_proto = (
+        (request.headers.get("x-forwarded-proto") or request.url.scheme or "")
+        .split(",")[0]
+        .strip()
+        .lower()
+    )
+    return bool(request_host) and origin_scheme == request_proto and origin_host == request_host
 
 
 def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
@@ -94,13 +125,27 @@ def refresh_session(
     """Rotate refresh cookie and issue a fresh access token with origin CSRF check."""
     settings = get_settings()
     origin = request.headers.get("origin")
-    if settings.APP_ENV == "production" and origin and origin not in settings.cors_origins:
+    if (
+        settings.APP_ENV == "production"
+        and origin
+        and not _is_allowed_refresh_origin(request, origin, settings.cors_origins)
+    ):
+        logger.warning(
+            "auth.refresh.rejected reason=csrf_origin_mismatch origin_host=%s request_host=%s",
+            urlparse(origin).netloc.lower(),
+            (request.headers.get("x-forwarded-host") or request.headers.get("host") or "")
+            .split(",")[0]
+            .strip()
+            .lower(),
+        )
         raise AppError(
             status_code=status.HTTP_403_FORBIDDEN,
             code="CSRF_ORIGIN_MISMATCH",
             message="Cross-origin refresh request rejected.",
         )
     raw_refresh = request.cookies.get(_REFRESH_COOKIE_NAME)
+    if not raw_refresh:
+        logger.info("auth.refresh.rejected reason=missing_refresh_cookie")
     user, membership, access_token, new_refresh_token = refresh_user_session(
         db, raw_refresh
     )

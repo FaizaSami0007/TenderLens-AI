@@ -130,6 +130,7 @@ export class ApiClientError extends Error {
 
 let inMemoryAccessToken: string | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
+let refreshInFlight: Promise<TokenResponse> | null = null;
 
 export function setAccessToken(token: string | null): void {
   inMemoryAccessToken = token;
@@ -244,11 +245,17 @@ export const apiClient = {
       skipAuthHandler: true,
     }),
 
-  refresh: () =>
-    request<TokenResponse>("/auth/refresh", {
-      method: "POST",
-      skipAuthHandler: true,
-    }),
+  refresh: () => {
+    if (!refreshInFlight) {
+      refreshInFlight = request<TokenResponse>("/auth/refresh", {
+        method: "POST",
+        skipAuthHandler: true,
+      }).finally(() => {
+        refreshInFlight = null;
+      });
+    }
+    return refreshInFlight;
+  },
 
   logout: () =>
     request<{ message: string }>("/auth/logout", {

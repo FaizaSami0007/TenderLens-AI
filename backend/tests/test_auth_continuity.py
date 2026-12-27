@@ -99,5 +99,19 @@ def test_refresh_rejects_missing_cookie_and_cross_origin_csrf(
             )
         assert csrf_res.status_code == 403
         assert csrf_res.json()["error"]["code"] == "CSRF_ORIGIN_MISMATCH"
+
+        preview_host = "tenderlens-ai-preview-2x40getgy-faizasami0007-9037.vercel.app"
+        with TestClient(prod_app) as same_origin_client:
+            same_origin_res = same_origin_client.post(
+                "/api/v1/auth/refresh",
+                headers={
+                    "Origin": f"https://{preview_host}",
+                    "X-Forwarded-Proto": "https",
+                    "X-Forwarded-Host": preview_host,
+                },
+            )
+        # Same-origin Vercel Preview URL must pass CSRF origin check (401 missing cookie, not 403)
+        assert same_origin_res.status_code == 401
+        assert same_origin_res.json()["error"]["code"] == "INVALID_REFRESH_TOKEN"
     finally:
         get_settings.cache_clear()
