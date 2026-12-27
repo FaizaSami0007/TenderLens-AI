@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const tokenRes = await apiClient.refresh();
         if (cancelled) return;
         setAccessToken(tokenRes.access_token);
-        const currentUser = await apiClient.me();
+        const currentUser = tokenRes.user ?? (await apiClient.me());
         if (cancelled) return;
         setState({
           user: currentUser,
@@ -95,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const tokenRes = await apiClient.login(payload);
       setAccessToken(tokenRes.access_token);
-      const currentUser = await apiClient.me();
+      const currentUser = tokenRes.user ?? (await apiClient.me());
       setState({
         user: currentUser,
         isAuthenticated: true,

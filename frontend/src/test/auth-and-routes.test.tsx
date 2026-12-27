@@ -197,4 +197,30 @@ describe("Authentication & Route Protection", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Passwords do not match.");
   });
+
+  it("skips redundant /auth/me call when refresh or login includes user context", async () => {
+    vi.spyOn(apiClient, "refresh").mockResolvedValue({
+      access_token: "restored-jwt-with-user",
+      token_type: "bearer",
+      user_id: "u1",
+      company_id: "c1",
+      role: "Company Admin",
+      user: {
+        id: "u1",
+        full_name: "Tariq Mahmood",
+        email: "tariq@lahoresoft.pk",
+        company_id: "c1",
+        company_name: "LahoreSoft Pvt Ltd",
+        role: "Company Admin",
+      },
+    });
+    const meSpy = vi.spyOn(apiClient, "me");
+
+    renderApp("/dashboard");
+
+    await waitFor(() => {
+      expect(screen.getByText(/welcome back, tariq mahmood/i)).toBeInTheDocument();
+    });
+    expect(meSpy).not.toHaveBeenCalled();
+  });
 });

@@ -50,6 +50,7 @@ export interface TokenResponse {
   user_id: string;
   company_id: string;
   role: string;
+  user?: CurrentUser;
 }
 
 export interface CurrentUser {

@@ -93,13 +93,21 @@ def login(
     db: Session = Depends(get_db),
 ) -> TokenResponse:
     """Authenticate an active user and return access token + HttpOnly refresh cookie."""
-    user, membership, access_token, refresh_token = authenticate_user(db, payload)
+    user, company, membership, access_token, refresh_token = authenticate_user(db, payload)
     _set_refresh_cookie(response, refresh_token)
     return TokenResponse(
         access_token=access_token,
         user_id=user.id,
         company_id=membership.company_id,
         role=membership.role,
+        user=CurrentUserResponse(
+            id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            company_id=company.id,
+            company_name=company.name,
+            role=membership.role,
+        ),
     )
 
 
@@ -146,7 +154,7 @@ def refresh_session(
     raw_refresh = request.cookies.get(_REFRESH_COOKIE_NAME)
     if not raw_refresh:
         logger.info("auth.refresh.rejected reason=missing_refresh_cookie")
-    user, membership, access_token, new_refresh_token = refresh_user_session(
+    user, company, membership, access_token, new_refresh_token = refresh_user_session(
         db, raw_refresh
     )
     _set_refresh_cookie(response, new_refresh_token)
@@ -155,6 +163,14 @@ def refresh_session(
         user_id=user.id,
         company_id=membership.company_id,
         role=membership.role,
+        user=CurrentUserResponse(
+            id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            company_id=company.id,
+            company_name=company.name,
+            role=membership.role,
+        ),
     )
 
 

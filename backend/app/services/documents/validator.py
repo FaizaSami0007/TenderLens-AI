@@ -6,7 +6,6 @@ import uuid
 from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
 
-import fitz
 from fastapi import status
 
 from app.core.config import get_settings
@@ -94,9 +93,11 @@ def validate_pdf_upload(
             message="File signature does not match a valid PDF document.",
         )
 
-    # Verify PDF structure and reject encrypted/corrupt PDFs
+    # Verify PDF structure and reject encrypted/corrupt PDFs (lazy import saves cold-start time)
+    import pymupdf
+
     try:
-        doc = fitz.open(stream=content, filetype="pdf")
+        doc = pymupdf.open(stream=content, filetype="pdf")
     except Exception as exc:
         raise AppError(
             status_code=status.HTTP_400_BAD_REQUEST,
