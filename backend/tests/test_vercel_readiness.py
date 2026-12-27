@@ -29,8 +29,10 @@ def test_vercel_services_root_config_is_valid() -> None:
     rewrites = cfg["rewrites"]
     assert rewrites[0]["source"] == "/api/(.*)"
     assert rewrites[0]["destination"] == {"service": "backend"}
-    assert rewrites[1]["source"] == "/(.*)"
-    assert rewrites[1]["destination"] == {"service": "frontend"}
+    assert rewrites[1]["source"] == "/((?!api/|assets/|.*\\..*).*)"
+    assert rewrites[1]["destination"] == {"service": "frontend", "path": "/index.html"}
+    assert rewrites[2]["source"] == "/(.*)"
+    assert rewrites[2]["destination"] == {"service": "frontend"}
 
 
 def test_backend_vercelignore_excludes_non_runtime_files() -> None:

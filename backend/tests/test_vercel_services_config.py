@@ -45,8 +45,12 @@ def test_root_vercel_services_config_invariants() -> None:
     # Entrypoint file must exist under backend root
     assert (repo_root / "backend" / services["backend"]["entrypoint"]).is_file()
 
-    # Rewrites: /api/(.*) -> backend must precede /(.*) -> frontend
+    # Rewrites: /api/(.*) -> backend must precede SPA fallback and /(.*) -> frontend
     rewrites = config["rewrites"]
-    assert len(rewrites) == 2
+    assert len(rewrites) == 3
     assert rewrites[0] == {"source": "/api/(.*)", "destination": {"service": "backend"}}
-    assert rewrites[1] == {"source": "/(.*)", "destination": {"service": "frontend"}}
+    assert rewrites[1] == {
+        "source": "/((?!api/|assets/|.*\\..*).*)",
+        "destination": {"service": "frontend", "path": "/index.html"},
+    }
+    assert rewrites[2] == {"source": "/(.*)", "destination": {"service": "frontend"}}
