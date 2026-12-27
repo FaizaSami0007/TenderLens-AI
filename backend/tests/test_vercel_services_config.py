@@ -36,6 +36,7 @@ def test_root_vercel_services_config_invariants() -> None:
         "installCommand": "npm ci",
         "buildCommand": "npm run build",
         "outputDirectory": "dist",
+        "rewrites": [{"source": "/(.*)", "destination": "/index.html"}],
     }
 
     # No unnecessary server-side bindings on static Vite SPA
@@ -45,12 +46,8 @@ def test_root_vercel_services_config_invariants() -> None:
     # Entrypoint file must exist under backend root
     assert (repo_root / "backend" / services["backend"]["entrypoint"]).is_file()
 
-    # Rewrites: /api/(.*) -> backend must precede SPA fallback and /(.*) -> frontend
+    # Rewrites: /api/(.*) -> backend must precede /(.*) -> frontend
     rewrites = config["rewrites"]
-    assert len(rewrites) == 3
+    assert len(rewrites) == 2
     assert rewrites[0] == {"source": "/api/(.*)", "destination": {"service": "backend"}}
-    assert rewrites[1] == {
-        "source": "/((?!api/|assets/|.*\\..*).*)",
-        "destination": {"service": "frontend", "path": "/index.html"},
-    }
-    assert rewrites[2] == {"source": "/(.*)", "destination": {"service": "frontend"}}
+    assert rewrites[1] == {"source": "/(.*)", "destination": {"service": "frontend"}}
