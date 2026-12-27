@@ -28,10 +28,11 @@ def build_engine(settings: Settings | None = None) -> Engine:
         connect_args["options"] = f"-c statement_timeout={cfg.DB_STATEMENT_TIMEOUT_MS}"
 
     if cfg.effective_db_pool_mode == "nullpool":
+        # NullPool creates a fresh connection per checkout; pool_pre_ping would add an
+        # unnecessary SELECT 1 round-trip to Neon on every serverless request.
         return create_engine(
             cfg.DATABASE_URL,
             poolclass=NullPool,
-            pool_pre_ping=True,
             connect_args=connect_args,
         )
 
