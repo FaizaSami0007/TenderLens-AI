@@ -7,18 +7,44 @@ from fastapi import status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.models.company_document import CompanyDocument
 from app.models.document_page import DocumentPage
 from app.models.tender import Tender
 from app.models.tender_document import TenderDocument
-from app.services.documents.validator import validate_pdf_upload
+from app.services.documents.validator import sanitize_display_filename, validate_pdf_upload
 from app.services.extraction.pdf_extractor import extract_pdf_pages
-from app.services.storage import LocalStorageAdapter, StorageAdapter
+from app.services.storage import S3StorageAdapter, StorageAdapter, get_storage_adapter
 
 
 def _get_storage(storage: StorageAdapter | None = None) -> StorageAdapter:
-    return storage if storage is not None else LocalStorageAdapter()
+    return storage if storage is not None else get_storage_adapter()
+
+
+def enforce_storage_quota(db: Session, incoming_size_bytes: int) -> None:
+    """Enforce application-level storage budget to stay strictly within $0 free allowance."""
+    settings = get_settings()
+    company_used = db.scalar(
+        select(func.coalesce(func.sum(CompanyDocument.file_size_bytes), 0)).where(
+            CompanyDocument.processing_status != "deleted"
+        )
+    ) or 0
+    tender_used = db.scalar(
+        select(func.coalesce(func.sum(TenderDocument.file_size_bytes), 0)).where(
+            TenderDocument.processing_status != "deleted"
+        )
+    ) or 0
+    max_bytes = settings.MAX_TOTAL_STORAGE_MB * 1024 * 1024
+    if int(company_used) + int(tender_used) + incoming_size_bytes > max_bytes:
+        raise AppError(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="STORAGE_QUOTA_EXCEEDED",
+            message=(
+                f"Free-tier storage quota ({settings.MAX_TOTAL_STORAGE_MB} MB) reached. "
+                "Delete unused documents before uploading."
+            ),
+        )
 
 
 def _persist_company_doc_pages(
@@ -134,6 +160,7 @@ def upload_company_document(
         company_id=company_id,
         context="evidence",
     )
+    enforce_storage_quota(db, validated.file_size_bytes)
 
     duplicate = db.scalar(
         select(CompanyDocument).where(
@@ -338,6 +365,7 @@ def upload_tender_document(
         company_id=company_id,
         context=f"tenders/{tender.id}",
     )
+    enforce_storage_quota(db, validated.file_size_bytes)
 
     duplicate = db.scalar(
         select(TenderDocument).where(
@@ -509,3 +537,275 @@ def delete_tender_document(
     doc.processing_status = "deleted"
     db.commit()
     _get_storage(storage).delete_file(storage_key)
+
+
+def _init_direct_upload(
+    db: Session,
+    *,
+    company_id: uuid.UUID,
+    context: str,
+    raw_filename: str,
+    content_type: str,
+    file_size_bytes: int,
+    storage: StorageAdapter | None = None,
+) -> tuple[str, str, int]:
+    sanitize_display_filename(raw_filename)
+    ct = (content_type or "").split(";")[0].strip().lower()
+    if ct not in {"application/pdf", "application/x-pdf"}:
+        raise AppError(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            code="UNSUPPORTED_FILE_TYPE",
+            message="Unsupported content type. Only application/pdf is accepted.",
+        )
+    settings = get_settings()
+    max_file_bytes = settings.MAX_UPLOAD_MB * 1024 * 1024
+    if file_size_bytes <= 0 or file_size_bytes > max_file_bytes:
+        raise AppError(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="FILE_TOO_LARGE",
+            message=f"File size must be between 1 byte and {settings.MAX_UPLOAD_MB} MB.",
+        )
+    enforce_storage_quota(db, file_size_bytes)
+
+    store = _get_storage(storage)
+    if not isinstance(store, S3StorageAdapter):
+        raise AppError(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="DIRECT_UPLOAD_NOT_SUPPORTED",
+            message="Direct object-storage upload requires S3 storage backend.",
+        )
+    storage_key = f"companies/{company_id}/{context}/{uuid.uuid4()}.pdf"
+    upload_url = store.generate_presigned_upload_url(storage_key, content_type="application/pdf")
+    return storage_key, upload_url, settings.S3_PRESIGN_EXPIRY_SECONDS
+
+
+def init_company_direct_upload(
+    db: Session,
+    *,
+    company_id: uuid.UUID,
+    raw_filename: str,
+    content_type: str,
+    file_size_bytes: int,
+    storage: StorageAdapter | None = None,
+) -> tuple[str, str, int]:
+    """Authorize a presigned PUT upload for a company evidence PDF."""
+    return _init_direct_upload(
+        db,
+        company_id=company_id,
+        context="evidence",
+        raw_filename=raw_filename,
+        content_type=content_type,
+        file_size_bytes=file_size_bytes,
+        storage=storage,
+    )
+
+
+def init_tender_direct_upload(
+    db: Session,
+    *,
+    company_id: uuid.UUID,
+    tender_id: uuid.UUID,
+    raw_filename: str,
+    content_type: str,
+    file_size_bytes: int,
+    storage: StorageAdapter | None = None,
+) -> tuple[str, str, int]:
+    """Authorize a presigned PUT upload for an owned tender PDF."""
+    tender = _get_tender_for_tenant(db, company_id=company_id, tender_id=tender_id)
+    return _init_direct_upload(
+        db,
+        company_id=company_id,
+        context=f"tenders/{tender.id}",
+        raw_filename=raw_filename,
+        content_type=content_type,
+        file_size_bytes=file_size_bytes,
+        storage=storage,
+    )
+
+
+def _verify_and_read_direct_object(
+    *,
+    company_id: uuid.UUID,
+    context: str,
+    storage_key: str,
+    raw_filename: str,
+    declared_content_type: str,
+    storage: StorageAdapter | None = None,
+):
+    expected_prefix = f"companies/{company_id}/{context}/"
+    if not storage_key.startswith(expected_prefix):
+        raise AppError(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="INVALID_STORAGE_KEY_SCOPE",
+            message="Storage key does not belong to the authorized company scope.",
+        )
+    store = _get_storage(storage)
+    if not store.exists(storage_key):
+        raise AppError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="UPLOADED_OBJECT_NOT_FOUND",
+            message="Uploaded PDF object was not found in private storage.",
+        )
+    content = store.read_file(storage_key)
+    try:
+        validated = validate_pdf_upload(
+            raw_filename=raw_filename,
+            declared_content_type=declared_content_type,
+            content=content,
+            company_id=company_id,
+            context=context,
+        )
+    except Exception:
+        store.delete_file(storage_key)
+        raise
+    return store, validated
+
+
+def complete_company_direct_upload(
+    db: Session,
+    *,
+    company_id: uuid.UUID,
+    user_id: uuid.UUID,
+    storage_key: str,
+    raw_filename: str,
+    declared_content_type: str,
+    document_type: str,
+    issue_date: date | None = None,
+    expiry_date: date | None = None,
+    storage: StorageAdapter | None = None,
+) -> CompanyDocument:
+    """Idempotently verify, register, and extract a direct-uploaded company PDF."""
+    if issue_date and expiry_date and expiry_date < issue_date:
+        raise AppError(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="INVALID_DATES",
+            message="Expiry date cannot be earlier than issue date.",
+        )
+    existing = db.scalar(
+        select(CompanyDocument).where(
+            CompanyDocument.company_id == company_id,
+            CompanyDocument.storage_key == storage_key,
+            CompanyDocument.processing_status != "deleted",
+        )
+    )
+    if existing is not None:
+        return existing
+
+    store, validated = _verify_and_read_direct_object(
+        company_id=company_id,
+        context="evidence",
+        storage_key=storage_key,
+        raw_filename=raw_filename,
+        declared_content_type=declared_content_type,
+        storage=storage,
+    )
+    try:
+        enforce_storage_quota(db, validated.file_size_bytes)
+        duplicate = db.scalar(
+            select(CompanyDocument).where(
+                CompanyDocument.company_id == company_id,
+                CompanyDocument.checksum_sha256 == validated.checksum_sha256,
+                CompanyDocument.processing_status != "deleted",
+            )
+        )
+        if duplicate is not None:
+            raise AppError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="DUPLICATE_DOCUMENT",
+                message="An identical PDF already exists in your company evidence library.",
+            )
+        doc = CompanyDocument(
+            company_id=company_id,
+            filename=validated.display_filename,
+            storage_key=storage_key,
+            checksum_sha256=validated.checksum_sha256,
+            mime_type=validated.detected_mime_type,
+            file_size_bytes=validated.file_size_bytes,
+            document_type=document_type.strip() or "Other",
+            issue_date=issue_date,
+            expiry_date=expiry_date,
+            status="Uploaded",
+            processing_status="uploaded",
+            uploaded_by=user_id,
+        )
+        db.add(doc)
+        db.flush()
+        _persist_company_doc_pages(db, doc, validated.content)
+        db.commit()
+        db.refresh(doc)
+        return doc
+    except Exception:
+        db.rollback()
+        store.delete_file(storage_key)
+        raise
+
+
+def complete_tender_direct_upload(
+    db: Session,
+    *,
+    company_id: uuid.UUID,
+    tender_id: uuid.UUID,
+    user_id: uuid.UUID,
+    storage_key: str,
+    raw_filename: str,
+    declared_content_type: str,
+    storage: StorageAdapter | None = None,
+) -> TenderDocument:
+    """Idempotently verify, register, and extract a direct-uploaded tender PDF."""
+    tender = _get_tender_for_tenant(db, company_id=company_id, tender_id=tender_id)
+    existing = db.scalar(
+        select(TenderDocument).where(
+            TenderDocument.tender_id == tender.id,
+            TenderDocument.company_id == company_id,
+            TenderDocument.storage_key == storage_key,
+            TenderDocument.processing_status != "deleted",
+        )
+    )
+    if existing is not None:
+        return existing
+
+    store, validated = _verify_and_read_direct_object(
+        company_id=company_id,
+        context=f"tenders/{tender.id}",
+        storage_key=storage_key,
+        raw_filename=raw_filename,
+        declared_content_type=declared_content_type,
+        storage=storage,
+    )
+    try:
+        enforce_storage_quota(db, validated.file_size_bytes)
+        duplicate = db.scalar(
+            select(TenderDocument).where(
+                TenderDocument.tender_id == tender.id,
+                TenderDocument.company_id == company_id,
+                TenderDocument.checksum_sha256 == validated.checksum_sha256,
+                TenderDocument.processing_status != "deleted",
+            )
+        )
+        if duplicate is not None:
+            raise AppError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="DUPLICATE_DOCUMENT",
+                message="An identical PDF already exists in this tender workspace.",
+            )
+        doc = TenderDocument(
+            tender_id=tender.id,
+            company_id=company_id,
+            storage_key=storage_key,
+            filename=validated.display_filename,
+            checksum_sha256=validated.checksum_sha256,
+            mime_type=validated.detected_mime_type,
+            file_size_bytes=validated.file_size_bytes,
+            processing_status="uploaded",
+            uploaded_by=user_id,
+        )
+        db.add(doc)
+        db.flush()
+        _persist_tender_doc_pages(db, doc, validated.content)
+        db.commit()
+        db.refresh(doc)
+        return doc
+    except Exception:
+        db.rollback()
+        store.delete_file(storage_key)
+        raise

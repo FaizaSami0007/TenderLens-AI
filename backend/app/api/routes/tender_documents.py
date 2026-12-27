@@ -8,13 +8,18 @@ from sqlalchemy.orm import Session
 from app.api.deps import AuthContext, get_current_auth, require_roles
 from app.db.session import get_db
 from app.schemas.documents import (
+    DirectUploadInitRequest,
+    DirectUploadInitResponse,
     DocumentPageResponse,
+    TenderDirectUploadCompleteRequest,
     TenderDocumentListResponse,
     TenderDocumentResponse,
 )
 from app.services.documents.document_service import (
+    complete_tender_direct_upload,
     delete_tender_document,
     get_tender_document_for_tenant,
+    init_tender_direct_upload,
     list_tender_document_pages,
     list_tender_documents,
     reprocess_tender_document,
@@ -45,6 +50,54 @@ async def upload_document(
         raw_filename=file.filename,
         declared_content_type=file.content_type,
         content=content,
+    )
+    return TenderDocumentResponse.model_validate(doc, from_attributes=True)
+
+
+@router.post("/{tender_id}/documents/upload-url", response_model=DirectUploadInitResponse)
+def init_direct_upload(
+    tender_id: uuid.UUID,
+    payload: DirectUploadInitRequest,
+    auth: AuthContext = Depends(require_roles("Company Admin", "Tender Officer")),
+    db: Session = Depends(get_db),
+) -> DirectUploadInitResponse:
+    """Authorize a short-lived direct-to-object-storage presigned PUT upload for a tender."""
+    storage_key, upload_url, expires = init_tender_direct_upload(
+        db,
+        company_id=auth.company_id,
+        tender_id=tender_id,
+        raw_filename=payload.filename,
+        content_type=payload.content_type,
+        file_size_bytes=payload.file_size_bytes,
+    )
+    return DirectUploadInitResponse(
+        storage_key=storage_key,
+        upload_url=upload_url,
+        expires_in_seconds=expires,
+        required_headers={"Content-Type": "application/pdf"},
+    )
+
+
+@router.post(
+    "/{tender_id}/documents/complete",
+    response_model=TenderDocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def complete_direct_upload(
+    tender_id: uuid.UUID,
+    payload: TenderDirectUploadCompleteRequest,
+    auth: AuthContext = Depends(require_roles("Company Admin", "Tender Officer")),
+    db: Session = Depends(get_db),
+) -> TenderDocumentResponse:
+    """Verify a direct-uploaded tender PDF in storage, persist metadata, and extract pages."""
+    doc = complete_tender_direct_upload(
+        db,
+        company_id=auth.company_id,
+        tender_id=tender_id,
+        user_id=auth.user.id,
+        storage_key=payload.storage_key,
+        raw_filename=payload.filename,
+        declared_content_type=payload.content_type,
     )
     return TenderDocumentResponse.model_validate(doc, from_attributes=True)
 

@@ -58,6 +58,43 @@ class CompanyDocumentListResponse(BaseModel):
     page_size: int
 
 
+class DirectUploadInitRequest(BaseModel):
+    """Request to authorize a direct-to-storage presigned PDF upload."""
+
+    filename: str
+    content_type: str = "application/pdf"
+    file_size_bytes: int
+
+
+class DirectUploadInitResponse(BaseModel):
+    """Short-lived presigned PUT upload authorization."""
+
+    storage_key: str
+    upload_url: str
+    expires_in_seconds: int
+    method: str = "PUT"
+    required_headers: dict[str, str]
+
+
+class CompanyDirectUploadCompleteRequest(BaseModel):
+    """Completion payload after browser uploads directly to private object storage."""
+
+    storage_key: str
+    filename: str
+    content_type: str = "application/pdf"
+    document_type: str = "Certificate"
+    issue_date: date | None = None
+    expiry_date: date | None = None
+
+
+class TenderDirectUploadCompleteRequest(BaseModel):
+    """Completion payload after browser uploads tender PDF directly to private storage."""
+
+    storage_key: str
+    filename: str
+    content_type: str = "application/pdf"
+
+
 class TenderDocumentResponse(BaseModel):
     """Safe metadata for a tender document."""
 

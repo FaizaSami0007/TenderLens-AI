@@ -82,6 +82,16 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-2.5-flash"
     UPLOAD_DIR: str = "./storage/uploads"
     MAX_UPLOAD_MB: int = 20
+    MAX_TOTAL_STORAGE_MB: int = Field(default=9000, ge=1, le=10240)
+
+    STORAGE_BACKEND: Literal["local", "s3"] = "local"
+    ALLOW_LOCAL_STORAGE_IN_PROD: bool = False
+    S3_ENDPOINT_URL: str = ""
+    S3_REGION: str = "us-east-1"
+    S3_BUCKET_NAME: str = ""
+    S3_ACCESS_KEY_ID: SecretStr = Field(default=SecretStr(""))
+    S3_SECRET_ACCESS_KEY: SecretStr = Field(default=SecretStr(""))
+    S3_PRESIGN_EXPIRY_SECONDS: int = Field(default=300, ge=30, le=3600)
 
     @property
     def cors_origins(self) -> list[str]:
@@ -140,6 +150,20 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"Localhost FRONTEND_ORIGIN is not permitted in production: {origin}"
                     )
+
+        if self.STORAGE_BACKEND == "s3":
+            if not self.S3_BUCKET_NAME.strip():
+                raise ValueError("S3_BUCKET_NAME is required when STORAGE_BACKEND='s3'.")
+            endpoint = self.S3_ENDPOINT_URL.strip()
+            parsed_ep = urlparse(endpoint)
+            if parsed_ep.scheme != "https" or not parsed_ep.netloc:
+                raise ValueError(
+                    "S3_ENDPOINT_URL must be a valid HTTPS URL when STORAGE_BACKEND='s3'."
+                )
+            if not self.S3_ACCESS_KEY_ID.get_secret_value().strip():
+                raise ValueError("S3_ACCESS_KEY_ID is required when STORAGE_BACKEND='s3'.")
+            if not self.S3_SECRET_ACCESS_KEY.get_secret_value().strip():
+                raise ValueError("S3_SECRET_ACCESS_KEY is required when STORAGE_BACKEND='s3'.")
         return self
 
 

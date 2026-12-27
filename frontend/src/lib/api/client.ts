@@ -14,6 +14,7 @@ import type {
   ComplianceResult,
   ConversationDetail,
   CurrentUser,
+  DirectUploadInitResponse,
   DocumentPage,
   HealthResponse,
   LoginPayload,
@@ -38,6 +39,67 @@ import type {
   TokenResponse,
 } from "@/types/api";
 import { resolveApiBaseUrl } from "@/lib/api/env";
+
+export const DIRECT_UPLOAD_THRESHOLD_BYTES = 4 * 1024 * 1024;
+
+export interface DirectUploadOptions {
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
+export function uploadFileToPresignedUrl(
+  uploadUrl: string,
+  file: File,
+  requiredHeaders: Record<string, string> = {},
+  options?: DirectUploadOptions,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl, true);
+    for (const [k, v] of Object.entries(requiredHeaders)) {
+      xhr.setRequestHeader(k, v);
+    }
+    if (!requiredHeaders["Content-Type"]) {
+      xhr.setRequestHeader("Content-Type", file.type || "application/pdf");
+    }
+
+    const abortHandler = () => {
+      xhr.abort();
+      reject(new Error("Upload cancelled."));
+    };
+    if (options?.signal) {
+      if (options.signal.aborted) {
+        reject(new Error("Upload cancelled."));
+        return;
+      }
+      options.signal.addEventListener("abort", abortHandler, { once: true });
+    }
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && options?.onProgress) {
+        options.onProgress(Math.round((ev.loaded / ev.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      options?.signal?.removeEventListener("abort", abortHandler);
+      if (xhr.status >= 200 && xhr.status < 300) {
+        options?.onProgress?.(100);
+        resolve();
+      } else {
+        reject(new Error(`Direct object storage upload failed with status ${xhr.status}.`));
+      }
+    };
+    xhr.onerror = () => {
+      options?.signal?.removeEventListener("abort", abortHandler);
+      reject(new Error("Network error while uploading directly to private storage."));
+    };
+    xhr.onabort = () => {
+      options?.signal?.removeEventListener("abort", abortHandler);
+      reject(new Error("Upload cancelled."));
+    };
+    xhr.send(file);
+  });
+}
 
 export const API_BASE_URL = resolveApiBaseUrl({
   rawUrl: import.meta.env.VITE_API_BASE_URL,
@@ -210,13 +272,37 @@ export const apiClient = {
       { method: "GET" }
     ),
 
-  uploadCompanyDocument: (file: File, documentType: string) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("document_type", documentType);
-    return request<CompanyDocument>("/company/documents", {
+  uploadCompanyDocument: async (
+    file: File,
+    documentType: string,
+    options?: DirectUploadOptions,
+  ) => {
+    if (file.size <= DIRECT_UPLOAD_THRESHOLD_BYTES) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("document_type", documentType);
+      return request<CompanyDocument>("/company/documents", {
+        method: "POST",
+        body: formData,
+      });
+    }
+    const init = await request<DirectUploadInitResponse>("/company/documents/upload-url", {
       method: "POST",
-      body: formData,
+      body: JSON.stringify({
+        filename: file.name,
+        content_type: file.type || "application/pdf",
+        file_size_bytes: file.size,
+      }),
+    });
+    await uploadFileToPresignedUrl(init.upload_url, file, init.required_headers, options);
+    return request<CompanyDocument>("/company/documents/complete", {
+      method: "POST",
+      body: JSON.stringify({
+        storage_key: init.storage_key,
+        filename: file.name,
+        content_type: file.type || "application/pdf",
+        document_type: documentType,
+      }),
     });
   },
 
@@ -283,12 +369,38 @@ export const apiClient = {
       method: "GET",
     }),
 
-  uploadTenderDocument: (tenderId: string, file: File) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    return request<TenderDocument>(`/tenders/${tenderId}/documents`, {
+  uploadTenderDocument: async (
+    tenderId: string,
+    file: File,
+    options?: DirectUploadOptions,
+  ) => {
+    if (file.size <= DIRECT_UPLOAD_THRESHOLD_BYTES) {
+      const formData = new FormData();
+      formData.append("file", file);
+      return request<TenderDocument>(`/tenders/${tenderId}/documents`, {
+        method: "POST",
+        body: formData,
+      });
+    }
+    const init = await request<DirectUploadInitResponse>(
+      `/tenders/${tenderId}/documents/upload-url`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          filename: file.name,
+          content_type: file.type || "application/pdf",
+          file_size_bytes: file.size,
+        }),
+      },
+    );
+    await uploadFileToPresignedUrl(init.upload_url, file, init.required_headers, options);
+    return request<TenderDocument>(`/tenders/${tenderId}/documents/complete`, {
       method: "POST",
-      body: formData,
+      body: JSON.stringify({
+        storage_key: init.storage_key,
+        filename: file.name,
+        content_type: file.type || "application/pdf",
+      }),
     });
   },
 

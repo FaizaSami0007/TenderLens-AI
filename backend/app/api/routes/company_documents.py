@@ -10,13 +10,18 @@ from app.api.deps import AuthContext, get_current_auth, require_roles
 from app.db.session import get_db
 from app.schemas.compliance import CompanyDocumentValidityUpdate
 from app.schemas.documents import (
+    CompanyDirectUploadCompleteRequest,
     CompanyDocumentListResponse,
     CompanyDocumentResponse,
+    DirectUploadInitRequest,
+    DirectUploadInitResponse,
     DocumentPageResponse,
 )
 from app.services.documents.document_service import (
+    complete_company_direct_upload,
     delete_company_document,
     get_company_document_for_tenant,
+    init_company_direct_upload,
     list_company_document_pages,
     list_company_documents,
     reprocess_company_document,
@@ -48,6 +53,53 @@ async def upload_document(
         document_type=document_type,
         issue_date=issue_date,
         expiry_date=expiry_date,
+    )
+    return CompanyDocumentResponse.model_validate(doc, from_attributes=True)
+
+
+@router.post("/upload-url", response_model=DirectUploadInitResponse)
+def init_direct_upload(
+    payload: DirectUploadInitRequest,
+    auth: AuthContext = Depends(require_roles("Company Admin", "Tender Officer")),
+    db: Session = Depends(get_db),
+) -> DirectUploadInitResponse:
+    """Authorize a short-lived direct-to-object-storage presigned PUT upload."""
+    storage_key, upload_url, expires = init_company_direct_upload(
+        db,
+        company_id=auth.company_id,
+        raw_filename=payload.filename,
+        content_type=payload.content_type,
+        file_size_bytes=payload.file_size_bytes,
+    )
+    return DirectUploadInitResponse(
+        storage_key=storage_key,
+        upload_url=upload_url,
+        expires_in_seconds=expires,
+        required_headers={"Content-Type": "application/pdf"},
+    )
+
+
+@router.post(
+    "/complete",
+    response_model=CompanyDocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def complete_direct_upload(
+    payload: CompanyDirectUploadCompleteRequest,
+    auth: AuthContext = Depends(require_roles("Company Admin", "Tender Officer")),
+    db: Session = Depends(get_db),
+) -> CompanyDocumentResponse:
+    """Verify a direct-uploaded company PDF in storage, persist metadata, and extract pages."""
+    doc = complete_company_direct_upload(
+        db,
+        company_id=auth.company_id,
+        user_id=auth.user.id,
+        storage_key=payload.storage_key,
+        raw_filename=payload.filename,
+        declared_content_type=payload.content_type,
+        document_type=payload.document_type,
+        issue_date=payload.issue_date,
+        expiry_date=payload.expiry_date,
     )
     return CompanyDocumentResponse.model_validate(doc, from_attributes=True)
 

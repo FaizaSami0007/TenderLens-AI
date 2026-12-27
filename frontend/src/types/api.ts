@@ -31,6 +31,14 @@ export interface RegisterResponse {
   role: string;
 }
 
+export interface DirectUploadInitResponse {
+  storage_key: string;
+  upload_url: string;
+  expires_in_seconds: number;
+  method: string;
+  required_headers: Record<string, string>;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;

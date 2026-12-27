@@ -1,0 +1,164 @@
+"""Cloud object storage adapter and production configuration tests."""
+
+from io import BytesIO
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+from app.services.storage import (
+    LocalStorageAdapter,
+    S3StorageAdapter,
+    get_storage_adapter,
+)
+from app.services.storage.s3 import validate_object_key
+
+
+class _NotFoundError(Exception):
+    def __init__(self) -> None:
+        super().__init__("Not found")
+        self.response = {
+            "Error": {"Code": "NoSuchKey"},
+            "ResponseMetadata": {"HTTPStatusCode": 404},
+        }
+
+
+class _FakeS3Client:
+    def __init__(self) -> None:
+        self.objects: dict[tuple[str, str], dict[str, Any]] = {}
+        self.fail_reads = False
+
+    def put_object(self, **kwargs: Any) -> dict[str, Any]:
+        self.objects[(kwargs["Bucket"], kwargs["Key"])] = {
+            "Body": kwargs["Body"],
+            "ContentType": kwargs.get("ContentType"),
+            "Metadata": kwargs.get("Metadata", {}),
+        }
+        return {"ETag": '"fake-etag"'}
+
+    def get_object(self, **kwargs: Any) -> dict[str, Any]:
+        if self.fail_reads:
+            raise RuntimeError("S3 outage")
+        entry = self.objects.get((kwargs["Bucket"], kwargs["Key"]))
+        if entry is None:
+            raise _NotFoundError()
+        return {"Body": BytesIO(entry["Body"])}
+
+    def head_object(self, **kwargs: Any) -> dict[str, Any]:
+        if (kwargs["Bucket"], kwargs["Key"]) not in self.objects:
+            raise _NotFoundError()
+        return {"ContentLength": len(self.objects[(kwargs["Bucket"], kwargs["Key"])]["Body"])}
+
+    def delete_object(self, **kwargs: Any) -> dict[str, Any]:
+        self.objects.pop((kwargs["Bucket"], kwargs["Key"]), None)
+        return {}
+
+    def generate_presigned_url(
+        self, operation: str, *, Params: dict[str, Any], ExpiresIn: int
+    ) -> str:
+        return (
+            f"https://s3.example.test/{Params['Bucket']}/{Params['Key']}"
+            f"?op={operation}&expires={ExpiresIn}"
+        )
+
+
+def test_s3_settings_validation_requires_credentials_and_https() -> None:
+    """STORAGE_BACKEND='s3' must fail fast if bucket, HTTPS endpoint, or credentials are missing."""
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, STORAGE_BACKEND="s3")
+
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            STORAGE_BACKEND="s3",
+            S3_BUCKET_NAME="tenderlens-private",
+            S3_ENDPOINT_URL="http://insecure.example.com",
+            S3_ACCESS_KEY_ID="key-id",
+            S3_SECRET_ACCESS_KEY="secret-key",
+        )
+
+    valid = Settings(
+        _env_file=None,
+        STORAGE_BACKEND="s3",
+        S3_BUCKET_NAME="tenderlens-private",
+        S3_ENDPOINT_URL="https://s3.us-west-004.backblazeb2.com",
+        S3_REGION="us-west-004",
+        S3_ACCESS_KEY_ID="key-id",
+        S3_SECRET_ACCESS_KEY="secret-key",
+    )
+    assert valid.STORAGE_BACKEND == "s3"
+    assert "secret-key" not in repr(valid)
+
+
+def test_production_refuses_silent_local_disk_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Production must never silently fall back to local disk when S3 is not configured."""
+    from app.core import config as config_mod
+
+    prod_settings = Settings(
+        _env_file=None,
+        APP_ENV="production",
+        JWT_SECRET_KEY="a" * 40,
+        FRONTEND_ORIGIN="https://tenderlens-ai-eight.vercel.app",
+        STORAGE_BACKEND="local",
+    )
+    monkeypatch.setattr(config_mod, "get_settings", lambda: prod_settings)
+    import app.services.storage as storage_mod
+
+    monkeypatch.setattr(storage_mod, "get_settings", lambda: prod_settings)
+    with pytest.raises(RuntimeError, match="refusing to fall back to local disk"):
+        get_storage_adapter()
+
+
+def test_dev_uses_local_storage_adapter_by_default() -> None:
+    """Development environment continues using LocalStorageAdapter by default."""
+    adapter = get_storage_adapter()
+    assert isinstance(adapter, LocalStorageAdapter)
+
+
+def test_s3_adapter_upload_read_exists_delete_and_presign() -> None:
+    """S3StorageAdapter supports private upload, read, delete, exists, and bounded presign."""
+    fake = _FakeS3Client()
+    adapter = S3StorageAdapter(bucket_name="tenderlens-private", client=fake)
+    key = "companies/comp-1/tenders/doc-1.pdf"
+    payload = b"%PDF-1.4\nhello"
+
+    meta = adapter.save_file(key, payload)
+    assert meta.storage_key == key
+    assert meta.size_bytes == len(payload)
+    assert adapter.exists(key) is True
+    assert adapter.read_file(key) == payload
+
+    with pytest.raises(FileExistsError):
+        adapter.save_file(key, payload)
+
+    url = adapter.generate_presigned_download_url(key, expires_in_seconds=120, filename='r"fp.pdf')
+    assert "https://s3.example.test/tenderlens-private/" in url
+    assert "expires=120" in url
+
+    put_url = adapter.generate_presigned_upload_url(key, expires_in_seconds=180)
+    assert "op=put_object" in put_url
+    assert "expires=180" in put_url
+
+    with pytest.raises(ValueError):
+        adapter.generate_presigned_download_url(key, expires_in_seconds=10)
+
+    adapter.delete_file(key)
+    assert adapter.exists(key) is False
+    with pytest.raises(FileNotFoundError):
+        adapter.read_file(key)
+
+
+def test_s3_adapter_rejects_traversal_and_surfaces_outage() -> None:
+    """S3StorageAdapter blocks traversal keys and fails clearly on provider outages."""
+    fake = _FakeS3Client()
+    adapter = S3StorageAdapter(bucket_name="tenderlens-private", client=fake)
+
+    for bad_key in ("", "/etc/passwd", "../secret.pdf", "companies\\a.pdf"):
+        with pytest.raises(ValueError):
+            validate_object_key(bad_key)
+        assert adapter.exists(bad_key) is False
+
+    fake.fail_reads = True
+    with pytest.raises(RuntimeError, match="Object storage read failed"):
+        adapter.read_file("companies/comp-1/tenders/doc-1.pdf")
