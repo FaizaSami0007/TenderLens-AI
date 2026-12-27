@@ -124,6 +124,7 @@ export function AppShell() {
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    end
                     title={isCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
