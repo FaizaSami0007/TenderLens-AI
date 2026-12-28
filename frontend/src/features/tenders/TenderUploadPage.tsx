@@ -130,7 +130,7 @@ export function TenderUploadPage() {
       await apiClient.uploadTenderDocument(tenderId, file, {
         onProgress: (percent) => setUploadProgress(percent),
       });
-      navigate(`/tenders/${tenderId}`);
+      navigate(`/tenders/${tenderId}?tab=documents`);
     } catch (err) {
       setError(formatUploadError(err));
     } finally {

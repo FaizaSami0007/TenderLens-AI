@@ -1,5 +1,15 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth/auth-context";
+
+function getSafeReturnPath(state: unknown): string {
+  const from = (state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  if (!from?.pathname) return "/dashboard";
+  // Reject external / protocol-relative URLs to prevent open redirects
+  if (!from.pathname.startsWith("/") || from.pathname.startsWith("//")) {
+    return "/dashboard";
+  }
+  return `${from.pathname}${from.search ?? ""}`;
+}
 
 function AuthInitializingScreen() {
   return (
@@ -15,22 +25,24 @@ function AuthInitializingScreen() {
 
 export function ProtectedRoute() {
   const { isAuthenticated, isInitializing } = useAuth();
+  const location = useLocation();
   if (isInitializing) {
     return <AuthInitializingScreen />;
   }
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return <Outlet />;
 }
 
 export function PublicOnlyRoute() {
   const { isAuthenticated, isInitializing } = useAuth();
+  const location = useLocation();
   if (isInitializing) {
     return <AuthInitializingScreen />;
   }
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getSafeReturnPath(location.state)} replace />;
   }
   return <Outlet />;
 }

@@ -13,9 +13,16 @@ export function LoginPage() {
   const { login, sessionMessage, clearSessionMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const registrationSuccess = (
-    location.state as { registrationSuccess?: string } | null
-  )?.registrationSuccess;
+  const locationState = location.state as {
+    registrationSuccess?: string;
+    from?: { pathname?: string; search?: string };
+  } | null;
+  const registrationSuccess = locationState?.registrationSuccess;
+  const rawFromPath = locationState?.from?.pathname;
+  const returnTo =
+    rawFromPath && rawFromPath.startsWith("/") && !rawFromPath.startsWith("//")
+      ? `${rawFromPath}${locationState?.from?.search ?? ""}`
+      : "/dashboard";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -36,7 +43,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
-      navigate("/dashboard", { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

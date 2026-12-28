@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
   ChevronRight,
@@ -29,6 +29,21 @@ import type {
 } from "@/types/api";
 
 type TabKey = "overview" | "documents" | "analysis" | "requirements" | "assistant" | "proposal";
+const VALID_TABS: readonly TabKey[] = [
+  "overview",
+  "documents",
+  "analysis",
+  "requirements",
+  "assistant",
+  "proposal",
+];
+
+function parseTabParam(raw: string | null): TabKey {
+  if (raw && (VALID_TABS as readonly string[]).includes(raw)) {
+    return raw as TabKey;
+  }
+  return "overview";
+}
 
 function reviewBadgeVariant(status: TenderRequirement["review_status"]): BadgeVariant {
   switch (status) {
@@ -46,10 +61,23 @@ function reviewBadgeVariant(status: TenderRequirement["review_status"]): BadgeVa
 
 export function TenderDetailPage() {
   const { tenderId = "" } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const canMutate = user?.role !== "Reviewer";
 
-  const [tab, setTab] = React.useState<TabKey>("overview");
+  const tab: TabKey = parseTabParam(searchParams.get("tab"));
+  const setTab = React.useCallback(
+    (nextTab: TabKey) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextTab === "overview") {
+        next.delete("tab");
+      } else {
+        next.set("tab", nextTab);
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
   const [tender, setTender] = React.useState<Tender | null>(null);
   const [docs, setDocs] = React.useState<TenderDocument[]>([]);
   const [requirements, setRequirements] = React.useState<TenderRequirement[]>([]);
@@ -102,6 +130,9 @@ export function TenderDetailPage() {
   }, [tenderId]);
 
   React.useEffect(() => {
+    setActiveDoc(null);
+    setPages([]);
+    setPagesError(null);
     void loadAll();
   }, [loadAll]);
 

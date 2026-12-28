@@ -1,5 +1,5 @@
 import * as React from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Building2,
   CalendarClock,
@@ -89,6 +89,22 @@ const ROUTE_TITLES: Record<string, string> = {
   "/reports": "Reports",
 };
 
+function getPageTitle(pathname: string): string {
+  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
+  if (/^\/tenders\/(?!upload$)[^/]+/.test(pathname)) return "Tender Workspace";
+  return "Workspace";
+}
+
+function isNavItemActive(itemTo: string, pathname: string, defaultIsActive: boolean): boolean {
+  if (itemTo === "/tenders") {
+    return (
+      pathname === "/tenders" ||
+      /^\/tenders\/(?!upload$)[^/]+/.test(pathname)
+    );
+  }
+  return defaultIsActive;
+}
+
 export function AppShell() {
   const { user, logout } = useAuth();
   const location = useLocation();
@@ -96,7 +112,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
-  const pageTitle = ROUTE_TITLES[location.pathname] ?? "Workspace";
+  const pageTitle = getPageTitle(location.pathname);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -125,15 +141,16 @@ export function AppShell() {
                     to={item.to}
                     end
                     title={isCollapsed ? item.label : undefined}
-                    className={({ isActive }) =>
-                      cn(
+                    className={({ isActive }) => {
+                      const active = isNavItemActive(item.to, location.pathname, isActive);
+                      return cn(
                         "flex items-center justify-between rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal",
-                        isActive
+                        active
                           ? "bg-teal text-white"
                           : "text-slate-200 hover:bg-white/10 hover:text-white",
                         isCollapsed && "justify-center px-2"
-                      )
-                    }
+                      );
+                    }}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -173,9 +190,12 @@ export function AppShell() {
           )}
         >
           {!collapsed && (
-            <span className="text-base font-bold tracking-tight text-white">
+            <Link
+              to="/dashboard"
+              className="text-base font-bold tracking-tight text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+            >
               TenderLens <span className="text-teal">AI</span>
-            </span>
+            </Link>
           )}
           <button
             type="button"
@@ -203,9 +223,12 @@ export function AppShell() {
           />
           <aside className="relative z-50 flex w-[248px] flex-col bg-navy text-white">
             <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
-              <span className="text-base font-bold text-white">
+              <Link
+                to="/dashboard"
+                className="text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+              >
                 TenderLens <span className="text-teal">AI</span>
-              </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
