@@ -12,7 +12,7 @@ from app.services.storage import (
     S3StorageAdapter,
     get_storage_adapter,
 )
-from app.services.storage.s3 import validate_object_key
+from app.services.storage.s3 import normalize_s3_region, validate_object_key
 
 
 class _NotFoundError(Exception):
@@ -221,3 +221,65 @@ def test_s3_adapter_put_failure_logs_sanitized_code_and_exception_handler_logs_r
         f"api.internal_server_error request_id={body['request_id']}" in m
         for m in logged_exceptions
     )
+
+
+def test_normalize_s3_region_and_b2_client_initialization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """S3StorageAdapter normalizes quoted/host-formatted B2 regions and passes s3v4 config."""
+    import sys
+    import types
+
+    assert normalize_s3_region("us-east-005") == "us-east-005"
+    assert normalize_s3_region(' "us-east-005" ') == "us-east-005"
+    assert (
+        normalize_s3_region("https://s3.us-east-005.backblazeb2.com")
+        == "us-east-005"
+    )
+    assert (
+        normalize_s3_region("", endpoint_url="https://s3.us-east-005.backblazeb2.com")
+        == "us-east-005"
+    )
+    with pytest.raises(ValueError, match="Invalid S3_REGION"):
+        normalize_s3_region("bad region with spaces")
+
+    captured: dict[str, object] = {}
+
+    class _FakeConfig:
+        def __init__(self, **kwargs: object) -> None:
+            self.kwargs = kwargs
+
+    def _fake_boto3_client(service: str, **kwargs: object) -> object:
+        captured["service"] = service
+        captured["kwargs"] = kwargs
+        return object()
+
+    fake_boto3 = types.ModuleType("boto3")
+    fake_boto3.client = _fake_boto3_client  # type: ignore[attr-defined]
+    fake_botocore = types.ModuleType("botocore")
+    fake_botocore_config = types.ModuleType("botocore.config")
+    fake_botocore_config.Config = _FakeConfig  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "boto3", fake_boto3)
+    monkeypatch.setitem(sys.modules, "botocore", fake_botocore)
+    monkeypatch.setitem(sys.modules, "botocore.config", fake_botocore_config)
+
+    S3StorageAdapter(
+        bucket_name='"tenderlens-ai-preview-docs"',
+        endpoint_url='"https://s3.us-east-005.backblazeb2.com"',
+        region_name='"us-east-005"',
+        access_key_id='"key-id"',
+        secret_access_key='"secret-key"',
+    )
+
+    assert captured["service"] == "s3"
+    kwargs = captured["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs["endpoint_url"] == "https://s3.us-east-005.backblazeb2.com"
+    assert kwargs["region_name"] == "us-east-005"
+    assert kwargs["aws_access_key_id"] == "key-id"
+    assert kwargs["aws_secret_access_key"] == "secret-key"
+    cfg = kwargs["config"]
+    assert isinstance(cfg, _FakeConfig)
+    assert cfg.kwargs["signature_version"] == "s3v4"
+    assert cfg.kwargs["s3"] == {"addressing_style": "path"}
