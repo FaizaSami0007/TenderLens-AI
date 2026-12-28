@@ -147,7 +147,7 @@ describe("Tender Workspace & Analysis UI", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("KPITB Cloud RFP")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "KPITB Cloud RFP" })).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole("tab", { name: /documents/i }));

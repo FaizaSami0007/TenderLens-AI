@@ -1,13 +1,10 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   FileText,
   Play,
-  RefreshCw,
-  Trash2,
-  UploadCloud,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -19,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { TenderAssistantPanel } from "@/features/tenders/TenderAssistantPanel";
+import { TenderDocumentsPanel } from "@/features/tenders/TenderDocumentsPanel";
 import { ProposalWorkspacePanel } from "@/features/tenders/ProposalWorkspacePanel";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/utils";
@@ -66,11 +64,10 @@ export function TenderDetailPage() {
   const [metaMsg, setMetaMsg] = React.useState<string | null>(null);
 
   // Documents
-  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
-  const [uploading, setUploading] = React.useState(false);
-  const [docError, setDocError] = React.useState<string | null>(null);
   const [activeDoc, setActiveDoc] = React.useState<TenderDocument | null>(null);
   const [pages, setPages] = React.useState<DocumentPage[]>([]);
+  const [pagesLoading, setPagesLoading] = React.useState(false);
+  const [pagesError, setPagesError] = React.useState<string | null>(null);
 
   // Analysis
   const [analyzing, setAnalyzing] = React.useState(false);
@@ -127,27 +124,56 @@ export function TenderDetailPage() {
     }
   };
 
-  const handleUploadDoc = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tender || !selectedFile) return;
-    setUploading(true);
-    setDocError(null);
+  const openPages = React.useCallback(async (doc: TenderDocument) => {
+    setActiveDoc(doc);
+    setPages([]);
+    setPagesLoading(true);
+    setPagesError(null);
     try {
-      const created = await apiClient.uploadTenderDocument(tender.id, selectedFile);
-      setDocs((prev) => [created, ...prev]);
-      setSelectedFile(null);
-      await openPages(created);
+      const list = await apiClient.getTenderDocumentPages(doc.tender_id, doc.id);
+      setPages(list);
     } catch (err) {
-      setDocError(err instanceof ApiClientError ? err.message : "Upload failed.");
+      setPagesError(
+        err instanceof ApiClientError ? err.message : "Unable to load extracted pages."
+      );
     } finally {
-      setUploading(false);
+      setPagesLoading(false);
+    }
+  }, []);
+
+  const handleUploadDoc = async (
+    file: File,
+    onProgress: (percent: number) => void
+  ): Promise<TenderDocument> => {
+    if (!tender) {
+      throw new Error("Tender workspace is not loaded.");
+    }
+    const created = await apiClient.uploadTenderDocument(tender.id, file, {
+      onProgress,
+    });
+    setDocs((prev) => [created, ...prev]);
+    await openPages(created);
+    return created;
+  };
+
+  const handleReprocessDoc = async (doc: TenderDocument) => {
+    if (!tender) return;
+    const updated = await apiClient.reprocessTenderDocument(tender.id, doc.id);
+    setDocs((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+    if (activeDoc?.id === updated.id) {
+      await openPages(updated);
     }
   };
 
-  const openPages = async (doc: TenderDocument) => {
-    setActiveDoc(doc);
-    const list = await apiClient.getTenderDocumentPages(doc.tender_id, doc.id);
-    setPages(list);
+  const handleDeleteDoc = async (doc: TenderDocument) => {
+    if (!tender) return;
+    await apiClient.deleteTenderDocument(tender.id, doc.id);
+    setDocs((prev) => prev.filter((d) => d.id !== doc.id));
+    if (activeDoc?.id === doc.id) {
+      setActiveDoc(null);
+      setPages([]);
+      setPagesError(null);
+    }
   };
 
   const handleStartAnalysis = async () => {
@@ -205,28 +231,63 @@ export function TenderDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <Link
-            to="/tenders"
-            className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-navy"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-5 shadow-sm">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted"
+        >
+          <Link to="/tenders" className="font-medium hover:text-navy hover:underline">
             Tender Library
           </Link>
-          <h2 className="text-2xl font-semibold text-navy">{tender.title}</h2>
-          <p className="text-sm text-ink-muted">
-            {tender.authority} • {tender.jurisdiction}
-            {tender.reference_no ? ` • Ref: ${tender.reference_no}` : ""}
-          </p>
+          <ChevronRight className="h-3.5 w-3.5 text-ink-muted/70" aria-hidden="true" />
+          <span className="truncate font-medium text-navy">{tender.title}</span>
+        </nav>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-2xl font-semibold tracking-tight text-navy">{tender.title}</h2>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
+              <span className="font-medium text-ink">{tender.authority}</span>
+              <span>•</span>
+              <span>{tender.jurisdiction}</span>
+              {tender.reference_no && (
+                <>
+                  <span>•</span>
+                  <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-medium text-navy">
+                    {tender.reference_no}
+                  </span>
+                </>
+              )}
+              {tender.submission_deadline && (
+                <>
+                  <span>•</span>
+                  <span>Deadline: {tender.submission_deadline.slice(0, 10)}</span>
+                </>
+              )}
+            </div>
+          </div>
+          <Badge
+            variant={
+              tender.status === "Completed"
+                ? "matched"
+                : tender.status === "Failed"
+                  ? "gap"
+                  : tender.status === "Draft" || tender.status === "Archived"
+                    ? "neutral"
+                    : "info"
+            }
+          >
+            {tender.status}
+          </Badge>
         </div>
-        <Badge variant={tender.status === "Completed" ? "matched" : "info"}>
-          {tender.status}
-        </Badge>
       </div>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Tender sections" className="flex gap-2 border-b border-border">
+      <div
+        role="tablist"
+        aria-label="Tender sections"
+        className="flex gap-1 overflow-x-auto border-b border-border"
+      >
         {(
           [
             ["overview", "Overview"],
@@ -244,10 +305,10 @@ export function TenderDetailPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              "border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+              "shrink-0 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal",
               tab === key
                 ? "border-teal text-navy"
-                : "border-transparent text-ink-muted hover:text-ink"
+                : "border-transparent text-ink-muted hover:border-border hover:text-ink"
             )}
           >
             {label}
@@ -292,121 +353,19 @@ export function TenderDetailPage() {
       )}
 
       {tab === "documents" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="lg:col-span-6">
-            <CardHeader>
-              <CardTitle>Tender PDFs</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {canMutate && !tender.is_archived && (
-                <form onSubmit={handleUploadDoc} className="space-y-3 rounded-md border border-dashed border-border p-4">
-                  {docError && <Alert variant="error">{docError}</Alert>}
-                  <Label htmlFor="tender-pdf-input">Upload Tender PDF (max 20 MB)</Label>
-                  <input
-                    id="tender-pdf-input"
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-                    className="block w-full text-xs text-ink"
-                  />
-                  <Button type="submit" size="sm" isLoading={uploading} disabled={!selectedFile}>
-                    <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                    Upload &amp; Extract PDF
-                  </Button>
-                </form>
-              )}
-
-              {docs.length === 0 ? (
-                <p className="text-sm text-ink-muted">No tender PDFs uploaded yet.</p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {docs.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between py-2.5">
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => void openPages(d)}
-                          className="text-sm font-medium text-navy hover:text-teal"
-                        >
-                          {d.filename}
-                        </button>
-                        <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
-                          <span>{d.page_count} pages</span>
-                          {d.ocr_status === "ocr_required" && (
-                            <Badge variant="verification">
-                              {d.ocr_required_page_count} OCR Required
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Reprocess ${d.filename}`}
-                          onClick={() =>
-                            void apiClient
-                              .reprocessTenderDocument(tender.id, d.id)
-                              .then(() => loadAll())
-                          }
-                        >
-                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Delete ${d.filename}`}
-                          onClick={() =>
-                            void apiClient
-                              .deleteTenderDocument(tender.id, d.id)
-                              .then(() => loadAll())
-                          }
-                        >
-                          <Trash2 className="h-4 w-4 text-status-error" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="lg:col-span-6">
-            <CardHeader>
-              <CardTitle>Extracted Pages</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!activeDoc ? (
-                <p className="text-sm text-ink-muted">
-                  Select a tender PDF to inspect extracted pages.
-                </p>
-              ) : (
-                <div className="max-h-[420px] space-y-3 overflow-y-auto">
-                  {pages.map((p) => (
-                    <div key={p.id} className="rounded-md border border-border p-3">
-                      <div className="mb-1 flex items-center justify-between">
-                        <span className="font-mono text-xs font-semibold text-navy">
-                          Page {p.page_no}
-                        </span>
-                        <Badge
-                          variant={p.ocr_status === "ocr_required" ? "verification" : "matched"}
-                        >
-                          {p.ocr_status === "ocr_required" ? "OCR Required" : p.extraction_status}
-                        </Badge>
-                      </div>
-                      <pre className="whitespace-pre-wrap font-sans text-xs text-ink">
-                        {p.raw_text || "(No digital text extracted on this page)"}
-                      </pre>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+        <TenderDocumentsPanel
+          documents={docs}
+          canMutate={canMutate}
+          isArchived={tender.is_archived}
+          activeDoc={activeDoc}
+          pages={pages}
+          pagesLoading={pagesLoading}
+          pagesError={pagesError}
+          onSelectDocument={openPages}
+          onUploadDocument={handleUploadDoc}
+          onReprocessDocument={handleReprocessDoc}
+          onDeleteDocument={handleDeleteDoc}
+        />
       )}
 
       {tab === "analysis" && (
@@ -552,8 +511,7 @@ export function TenderDetailPage() {
             const found = docs.find((d) => d.id === docId) ?? null;
             setTab("documents");
             if (found) {
-              setActiveDoc(found);
-              void apiClient.getTenderDocumentPages(tender.id, found.id).then(setPages);
+              void openPages(found);
             }
           }}
         />
