@@ -12,7 +12,11 @@ from app.services.storage import (
     S3StorageAdapter,
     get_storage_adapter,
 )
-from app.services.storage.s3 import normalize_s3_region, validate_object_key
+from app.services.storage.s3 import (
+    _build_s3_config,
+    normalize_s3_region,
+    validate_object_key,
+)
 
 
 class _NotFoundError(Exception):
@@ -283,3 +287,15 @@ def test_normalize_s3_region_and_b2_client_initialization(
     assert isinstance(cfg, _FakeConfig)
     assert cfg.kwargs["signature_version"] == "s3v4"
     assert cfg.kwargs["s3"] == {"addressing_style": "path"}
+    assert cfg.kwargs["request_checksum_calculation"] == "when_required"
+    assert cfg.kwargs["response_checksum_validation"] == "when_required"
+
+    class _LegacyConfig:
+        def __init__(self, *, signature_version: str, s3: dict[str, str]) -> None:
+            self.signature_version = signature_version
+            self.s3 = s3
+
+    legacy_cfg = _build_s3_config(_LegacyConfig)
+    assert isinstance(legacy_cfg, _LegacyConfig)
+    assert legacy_cfg.signature_version == "s3v4"
+    assert legacy_cfg.s3 == {"addressing_style": "path"}

@@ -57,6 +57,22 @@ def normalize_s3_region(raw_region: str, endpoint_url: str = "") -> str:
     return "us-east-1"
 
 
+def _build_s3_config(config_cls: Any) -> Any:
+    """Build a botocore Config compatible with Backblaze B2 across botocore 1.35+."""
+    base_kwargs: dict[str, Any] = {
+        "signature_version": "s3v4",
+        "s3": {"addressing_style": "path"},
+    }
+    try:
+        return config_cls(
+            **base_kwargs,
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        )
+    except TypeError:
+        return config_cls(**base_kwargs)
+
+
 def validate_object_key(storage_key: str) -> str:
     """Validate and normalize a server-generated object key without path traversal."""
     if not storage_key or storage_key.startswith("/") or "\\" in storage_key:
@@ -148,7 +164,7 @@ class S3StorageAdapter(StorageAdapter):
                     region_name=reg,
                     aws_access_key_id=key_id,
                     aws_secret_access_key=secret,
-                    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+                    config=_build_s3_config(Config),
                 )
             except Exception as exc:
                 logger.warning("s3.client_init_failed exc_type=%s", type(exc).__name__)
