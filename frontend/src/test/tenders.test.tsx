@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TenderDetailPage } from "@/features/tenders/TenderDetailPage";
 import { TenderLibraryPage } from "@/features/tenders/TenderLibraryPage";
+import { TenderUploadPage } from "@/features/tenders/TenderUploadPage";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import { AuthProvider } from "@/lib/auth/auth-context";
 import type { Tender, TenderRequirement } from "@/types/api";
@@ -163,6 +164,92 @@ describe("Tender Workspace & Analysis UI", () => {
     await user.click(screen.getByRole("button", { name: /confirm/i }));
     await waitFor(() => {
       expect(revSpy).toHaveBeenCalledWith("r1", { review_status: "Confirmed" });
+    });
+  });
+
+  it("validates invalid/oversized PDFs, clears stale errors, and distinguishes server errors on TenderUploadPage", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    vi.spyOn(apiClient, "listTenders").mockResolvedValue({
+      items: [SAMPLE_TENDER],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    });
+    const uploadSpy = vi
+      .spyOn(apiClient, "uploadTenderDocument")
+      .mockRejectedValueOnce(
+        new ApiClientError({
+          status: 500,
+          code: "INTERNAL_SERVER_ERROR",
+          message: "The server encountered an error. Please try again shortly.",
+          requestId: "req-xyz-500",
+        })
+      )
+      .mockResolvedValueOnce({
+        id: "doc-1",
+        tender_id: "t1",
+        filename: "sample.pdf",
+        mime_type: "application/pdf",
+        file_size_bytes: 50259,
+        checksum_sha256: "deadbeef",
+        page_count: 10,
+        ocr_used: false,
+        ocr_status: "not_required",
+        processing_status: "completed",
+        extracted_page_count: 10,
+        ocr_required_page_count: 0,
+        extraction_error_code: null,
+        extraction_error_message: null,
+        extracted_at: "2026-12-28T09:00:00Z",
+        uploaded_by: "u1",
+        uploaded_at: "2026-12-28T09:00:00Z",
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/tenders/upload"]}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/tenders/upload" element={<TenderUploadPage />} />
+            <Route path="/tenders/:tenderId" element={<div>Tender Detail Target</div>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const fileInput = await screen.findByLabelText(/tender pdf/i);
+    await waitFor(() => {
+      expect(screen.getByDisplayValue(/KPITB Cloud RFP/i)).toBeInTheDocument();
+    });
+
+    // 1. Non-PDF file rejected client-side
+    const txtFile = new File(["hello"], "notes.txt", { type: "text/plain" });
+    await user.upload(fileInput, txtFile);
+    expect(screen.getByRole("alert")).toHaveTextContent(/only \.pdf files/i);
+    expect(uploadSpy).not.toHaveBeenCalled();
+
+    // 2. Oversized (> 20 MB) PDF rejected client-side
+    const oversizedPdf = new File(["%PDF-1.4"], "huge.pdf", { type: "application/pdf" });
+    Object.defineProperty(oversizedPdf, "size", { value: 21 * 1024 * 1024 });
+    await user.upload(fileInput, oversizedPdf);
+    expect(screen.getByRole("alert")).toHaveTextContent(/exceeds the 20 mb upload limit/i);
+    expect(uploadSpy).not.toHaveBeenCalled();
+
+    // 3. Valid PDF clears stale error and shows filename + size
+    const validPdf = new File(["%PDF-1.4\nhello"], "sample.pdf", { type: "application/pdf" });
+    await user.upload(fileInput, validPdf);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText(/selected: sample\.pdf/i)).toBeInTheDocument();
+
+    // 4. First submit hits 500 -> shows safe server error with requestId reference
+    await user.click(screen.getByRole("button", { name: /upload tender pdf/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/req-xyz-500/i);
+    });
+
+    // 5. Retry succeeds and navigates to /tenders/t1
+    await user.click(screen.getByRole("button", { name: /upload tender pdf/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Tender Detail Target")).toBeInTheDocument();
     });
   });
 });
