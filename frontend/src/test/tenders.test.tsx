@@ -252,4 +252,200 @@ describe("Tender Workspace & Analysis UI", () => {
       expect(screen.getByText("Tender Detail Target")).toBeInTheDocument();
     });
   });
+
+  it("supports pagination, page navigation, and filter reset in TenderLibraryPage (DEF-TL-001)", async () => {
+    const user = userEvent.setup();
+    const page1Items: Tender[] = Array.from({ length: 20 }, (_, i) => ({
+      ...SAMPLE_TENDER,
+      id: `p1-${i}`,
+      title: `Tender Item ${i + 1}`,
+      reference_no: `REF-${i + 1}`,
+    }));
+    const page2Items: Tender[] = Array.from({ length: 5 }, (_, i) => ({
+      ...SAMPLE_TENDER,
+      id: `p2-${i}`,
+      title: `Tender Item ${21 + i}`,
+      reference_no: `REF-${21 + i}`,
+    }));
+
+    const listSpy = vi
+      .spyOn(apiClient, "listTenders")
+      .mockImplementation(async (params) => {
+        if (params?.status === "Completed") {
+          return { items: [], total: 0, page: params.page ?? 1, page_size: 20 };
+        }
+        if (params?.page === 2) {
+          return { items: page2Items, total: 25, page: 2, page_size: 20 };
+        }
+        return { items: page1Items, total: 25, page: 1, page_size: 20 };
+      });
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <TenderLibraryPage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Tender Item 1")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Page 1 of 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing/i)).toHaveTextContent("Showing 1–20 of 25 tenders");
+    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /next/i })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: /next/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Tender Item 21")).toBeInTheDocument();
+    });
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, page_size: 20 })
+    );
+    expect(screen.getByText(/Page 2 of 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showing/i)).toHaveTextContent("Showing 21–25 of 25 tenders");
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+
+    // Changing status filter resets back to page 1 and shows filter-aware empty state
+    await user.selectOptions(screen.getByLabelText(/filter by status/i), "Completed");
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "Completed", page: 1, page_size: 20 })
+      );
+      expect(
+        screen.getByText(/try adjusting your search query, status filter/i)
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("requires explicit confirmation dialog before deleting a draft tender (DEF-TL-002)", async () => {
+    const user = userEvent.setup();
+    const listSpy = vi
+      .spyOn(apiClient, "listTenders")
+      .mockResolvedValueOnce({
+        items: [SAMPLE_TENDER],
+        total: 1,
+        page: 1,
+        page_size: 20,
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        total: 0,
+        page: 1,
+        page_size: 20,
+      });
+    const deleteSpy = vi.spyOn(apiClient, "deleteTender").mockResolvedValue(undefined);
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <TenderLibraryPage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("KPITB Cloud RFP")).toBeInTheDocument();
+    });
+
+    // Click trash icon -> opens confirmation dialog without deleting
+    await user.click(screen.getByRole("button", { name: /delete KPITB Cloud RFP/i }));
+    const dialog = screen.getByRole("dialog", { name: /delete tender\?/i });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("KPITB Cloud RFP");
+    expect(dialog).toHaveTextContent("KP-2026-01");
+    expect(deleteSpy).not.toHaveBeenCalled();
+
+    // Cancel closes dialog without calling API
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(deleteSpy).not.toHaveBeenCalled();
+
+    // Re-open and confirm deletion
+    await user.click(screen.getByRole("button", { name: /delete KPITB Cloud RFP/i }));
+    await user.click(screen.getByRole("button", { name: /^delete tender$/i }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("t1");
+      expect(listSpy).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/no tender workspaces found/i)).toBeInTheDocument();
+    });
+  });
+
+  it("exposes all backend-supported statuses and debounces search (DEF-TL-003)", async () => {
+    const user = userEvent.setup();
+    const listSpy = vi.spyOn(apiClient, "listTenders").mockResolvedValue({
+      items: [SAMPLE_TENDER],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    });
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <TenderLibraryPage />
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verify exact 9 backend statuses (plus default "All statuses")
+    const statusSelect = screen.getByLabelText(/filter by status/i);
+    const optionValues = Array.from(statusSelect.querySelectorAll("option")).map(
+      (o) => o.value
+    );
+    expect(optionValues).toEqual([
+      "",
+      "Draft",
+      "Uploaded",
+      "Queued",
+      "Extracting",
+      "Analyzing",
+      "Validating",
+      "Completed",
+      "Failed",
+      "Archived",
+    ]);
+
+    // Selecting Archived automatically sets include_archived: true
+    await user.selectOptions(statusSelect, "Archived");
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status: "Archived",
+          include_archived: true,
+          page: 1,
+        })
+      );
+    });
+
+    // Reset status and type into search -> debounced to single call with final query
+    await user.selectOptions(statusSelect, "");
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: undefined, page: 1 })
+      );
+    });
+    const callsBeforeSearch = listSpy.mock.calls.length;
+
+    await user.type(screen.getByLabelText(/search tenders/i), "KPITB");
+
+    await waitFor(
+      () => {
+        expect(listSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ q: "KPITB", page: 1, page_size: 20 })
+        );
+      },
+      { timeout: 1500 }
+    );
+    // Debounce should avoid firing one request per character
+    expect(listSpy.mock.calls.length - callsBeforeSearch).toBeLessThanOrEqual(2);
+  });
 });

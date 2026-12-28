@@ -132,3 +132,53 @@ def test_cross_company_tender_isolation(client: TestClient) -> None:
         == 404
     )
     assert client.delete(f"/api/v1/tenders/{tid}", headers=headers_b).status_code == 404
+
+
+def test_tender_pagination_and_status_filtering(client: TestClient) -> None:
+    auth = _register(client, "page@comp.pk", "Page Co")
+    headers = {"Authorization": f"Bearer {auth['access_token']}"}
+
+    created_ids: list[str] = []
+    for idx in range(5):
+        res = client.post(
+            "/api/v1/tenders",
+            headers=headers,
+            json={
+                "title": f"Paginated Tender {idx + 1}",
+                "reference_no": f"PG-{idx + 1}",
+                "authority": "Federal PPRA",
+                "jurisdiction": "Federal",
+            },
+        )
+        assert res.status_code == 201
+        created_ids.append(res.json()["id"])
+
+    # Archive the first tender so Archived status filter can be verified
+    arch = client.post(f"/api/v1/tenders/{created_ids[0]}/archive", headers=headers)
+    assert arch.status_code == 200
+    assert arch.json()["status"] == "Archived"
+
+    # Active tenders (4 total), page_size=2 -> 2 pages without overlap
+    p1 = client.get("/api/v1/tenders?page=1&page_size=2", headers=headers)
+    p2 = client.get("/api/v1/tenders?page=2&page_size=2", headers=headers)
+    assert p1.status_code == 200 and p2.status_code == 200
+    assert p1.json()["total"] == 4
+    assert p2.json()["total"] == 4
+    p1_ids = {t["id"] for t in p1.json()["items"]}
+    p2_ids = {t["id"] for t in p2.json()["items"]}
+    assert len(p1_ids) == 2 and len(p2_ids) == 2
+    assert p1_ids.isdisjoint(p2_ids)
+
+    # Filter Archived with include_archived=true returns archived tender only
+    arch_list = client.get(
+        "/api/v1/tenders?status=Archived&include_archived=true", headers=headers
+    )
+    assert arch_list.status_code == 200
+    assert arch_list.json()["total"] == 1
+    assert arch_list.json()["items"][0]["id"] == created_ids[0]
+
+    # Filter Draft returns only the 4 active Draft tenders
+    draft_list = client.get("/api/v1/tenders?status=Draft", headers=headers)
+    assert draft_list.status_code == 200
+    assert draft_list.json()["total"] == 4
+

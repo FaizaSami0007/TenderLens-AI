@@ -299,3 +299,104 @@ def test_normalize_s3_region_and_b2_client_initialization(
     assert isinstance(legacy_cfg, _LegacyConfig)
     assert legacy_cfg.signature_version == "s3v4"
     assert legacy_cfg.s3 == {"addressing_style": "path"}
+
+
+def test_real_botocore_put_object_omits_checksum_headers_for_b2() -> None:
+    """Real boto3/botocore S3StorageAdapter omits checksum/trailer headers B2 rejects."""
+    import hashlib
+
+    boto3 = pytest.importorskip("boto3")
+    from botocore.config import Config
+    from botocore.stub import Stubber
+
+    payload = b"%PDF-1.4\nb2-compat"
+    sha256_hex = hashlib.sha256(payload).hexdigest()
+    key = "companies/comp-1/tenders/t1/doc-1.pdf"
+
+    # 1. Confirm default boto3 >= 1.36 client emits x-amz-sdk-checksum-algorithm
+    default_client = boto3.client(
+        "s3",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        aws_access_key_id="dummy-key",
+        aws_secret_access_key="dummy-secret",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    )
+    default_headers: list[str] = []
+
+    class _StopWire(Exception):
+        pass
+
+    def _capture_default(request: Any, **kwargs: Any) -> None:
+        default_headers.extend(str(k).lower() for k in request.headers.keys())
+        raise _StopWire()
+
+    default_client.meta.events.register("before-send.s3.PutObject", _capture_default)
+    with pytest.raises(_StopWire):
+        default_client.put_object(
+            Bucket="tenderlens-ai-preview-docs",
+            Key=key,
+            Body=payload,
+            ContentType="application/pdf",
+            Metadata={"sha256": sha256_hex},
+        )
+    assert "x-amz-sdk-checksum-algorithm" in default_headers
+
+    # 2. Confirm S3StorageAdapter omits checksum/trailer headers and uses path-style s3v4
+    adapter = S3StorageAdapter(
+        bucket_name="tenderlens-ai-preview-docs",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        access_key_id="dummy-key",
+        secret_access_key="dummy-secret",
+    )
+    fixed_url: list[str] = []
+    fixed_headers: list[str] = []
+
+    def _capture_fixed(request: Any, **kwargs: Any) -> None:
+        fixed_url.append(str(request.url))
+        fixed_headers.extend(str(k).lower() for k in request.headers.keys())
+        raise _StopWire()
+
+    adapter._client.meta.events.register("before-send.s3.PutObject", _capture_fixed)
+    with pytest.raises(_StopWire):
+        adapter._client.put_object(
+            Bucket="tenderlens-ai-preview-docs",
+            Key=key,
+            Body=payload,
+            ContentType="application/pdf",
+            Metadata={"sha256": sha256_hex},
+        )
+    assert fixed_url == [
+        f"https://s3.us-east-005.backblazeb2.com/tenderlens-ai-preview-docs/{key}"
+    ]
+    assert "x-amz-sdk-checksum-algorithm" not in fixed_headers
+    assert "x-amz-trailer" not in fixed_headers
+    assert "content-length" in fixed_headers
+    assert "authorization" in fixed_headers
+
+    # 3. Verify save_file() succeeds via botocore Stubber (head_object 404 -> put_object 200)
+    stub_adapter = S3StorageAdapter(
+        bucket_name="tenderlens-ai-preview-docs",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        access_key_id="dummy-key",
+        secret_access_key="dummy-secret",
+    )
+    stub = Stubber(stub_adapter._client)
+    stub.add_client_error("head_object", service_error_code="404", http_status_code=404)
+    stub.add_response(
+        "put_object",
+        {},
+        {
+            "Bucket": "tenderlens-ai-preview-docs",
+            "Key": key,
+            "Body": payload,
+            "ContentType": "application/pdf",
+            "Metadata": {"sha256": sha256_hex},
+        },
+    )
+    with stub:
+        meta = stub_adapter.save_file(key, payload)
+    assert meta.storage_key == key
+    assert meta.size_bytes == len(payload)
