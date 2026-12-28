@@ -107,4 +107,23 @@ describe("Design System Components", () => {
     expect(activeLinks).toHaveLength(1);
     expect(activeLinks[0]).toHaveTextContent(expectedLabel);
   });
+
+  it("renders Bid Workspace, Deadlines, and Reports without P10 development badges", () => {
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <AuthProvider>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/dashboard" element={<div>Dashboard Page</div>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("link", { name: /bid workspace/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /deadlines/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /reports/i })).toBeInTheDocument();
+    expect(screen.queryByText("P10")).not.toBeInTheDocument();
+  });
 });
