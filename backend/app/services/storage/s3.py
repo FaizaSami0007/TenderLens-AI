@@ -1,11 +1,14 @@
 """Private S3-compatible object storage adapter (Backblaze B2, Cloudflare R2, AWS S3)."""
 
 import hashlib
+import logging
 from pathlib import PurePosixPath
 from typing import Any
 
 from app.core.config import get_settings
 from app.services.storage.base import StorageAdapter, StoredObjectMetadata
+
+logger = logging.getLogger(__name__)
 
 
 def validate_object_key(storage_key: str) -> str:
@@ -16,6 +19,16 @@ def validate_object_key(storage_key: str) -> str:
     if any(p in ("", ".", "..") for p in parts):
         raise ValueError("Unsafe storage key.")
     return storage_key
+
+
+def _safe_s3_error_meta(exc: Exception) -> tuple[str, int | None]:
+    """Extract sanitized S3 error code and HTTP status without logging secrets."""
+    response = getattr(exc, "response", None)
+    if isinstance(response, dict):
+        code = str(response.get("Error", {}).get("Code", "") or type(exc).__name__)
+        status_code = response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        return code, int(status_code) if status_code is not None else None
+    return type(exc).__name__, None
 
 
 def _is_not_found_error(exc: Exception) -> bool:
@@ -90,13 +103,22 @@ class S3StorageAdapter(StorageAdapter):
         if self.exists(key):
             raise FileExistsError("Storage key already exists.")
         sha256_hex = hashlib.sha256(content).hexdigest()
-        self._client.put_object(
-            Bucket=self._bucket,
-            Key=key,
-            Body=content,
-            ContentType="application/pdf",
-            Metadata={"sha256": sha256_hex},
-        )
+        try:
+            self._client.put_object(
+                Bucket=self._bucket,
+                Key=key,
+                Body=content,
+                ContentType="application/pdf",
+                Metadata={"sha256": sha256_hex},
+            )
+        except Exception as exc:
+            err_code, http_status = _safe_s3_error_meta(exc)
+            logger.warning(
+                "s3.operation_failed op=put_object error_code=%s http_status=%s",
+                err_code,
+                http_status,
+            )
+            raise RuntimeError("Object storage write failed.") from exc
         return StoredObjectMetadata(storage_key=key, size_bytes=len(content))
 
     def read_file(self, storage_key: str) -> bytes:
@@ -106,13 +128,28 @@ class S3StorageAdapter(StorageAdapter):
         except Exception as exc:
             if _is_not_found_error(exc):
                 raise FileNotFoundError("Stored document not found.") from exc
+            err_code, http_status = _safe_s3_error_meta(exc)
+            logger.warning(
+                "s3.operation_failed op=get_object error_code=%s http_status=%s",
+                err_code,
+                http_status,
+            )
             raise RuntimeError("Object storage read failed.") from exc
         body = obj["Body"]
         return body.read() if hasattr(body, "read") else bytes(body)
 
     def delete_file(self, storage_key: str) -> None:
         key = validate_object_key(storage_key)
-        self._client.delete_object(Bucket=self._bucket, Key=key)
+        try:
+            self._client.delete_object(Bucket=self._bucket, Key=key)
+        except Exception as exc:
+            err_code, http_status = _safe_s3_error_meta(exc)
+            logger.warning(
+                "s3.operation_failed op=delete_object error_code=%s http_status=%s",
+                err_code,
+                http_status,
+            )
+            raise RuntimeError("Object storage delete failed.") from exc
 
     def exists(self, storage_key: str) -> bool:
         try:
@@ -125,6 +162,12 @@ class S3StorageAdapter(StorageAdapter):
         except Exception as exc:
             if _is_not_found_error(exc):
                 return False
+            err_code, http_status = _safe_s3_error_meta(exc)
+            logger.warning(
+                "s3.operation_failed op=head_object error_code=%s http_status=%s",
+                err_code,
+                http_status,
+            )
             raise RuntimeError("Object storage availability check failed.") from exc
 
     def generate_presigned_download_url(

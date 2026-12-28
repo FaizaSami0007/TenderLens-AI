@@ -162,3 +162,62 @@ def test_s3_adapter_rejects_traversal_and_surfaces_outage() -> None:
     fake.fail_reads = True
     with pytest.raises(RuntimeError, match="Object storage read failed"):
         adapter.read_file("companies/comp-1/tenders/doc-1.pdf")
+
+
+def test_s3_adapter_put_failure_logs_sanitized_code_and_exception_handler_logs_request_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mocked S3 failure logs sanitized code; 500 handler logs request_id without secrets."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.exceptions import register_exception_handlers
+
+    class _S3ClientError(Exception):
+        def __init__(self, code: str, status_code: int) -> None:
+            self.response = {
+                "Error": {"Code": code},
+                "ResponseMetadata": {"HTTPStatusCode": status_code},
+            }
+
+    class _FailingPutClient(_FakeS3Client):
+        def put_object(self, **kwargs: object) -> None:
+            raise _S3ClientError("AccessDenied", 403)
+
+    logged_warnings: list[str] = []
+    logged_exceptions: list[str] = []
+
+    monkeypatch.setattr(
+        "app.services.storage.s3.logger.warning",
+        lambda msg, *args: logged_warnings.append(msg % args if args else msg),
+    )
+    monkeypatch.setattr(
+        "app.core.exceptions.logger.exception",
+        lambda msg, *args: logged_exceptions.append(msg % args if args else msg),
+    )
+
+    adapter = S3StorageAdapter(bucket_name="tenderlens-private", client=_FailingPutClient())
+    with pytest.raises(RuntimeError, match="Object storage write failed"):
+        adapter.save_file("companies/comp-1/tenders/doc-2.pdf", b"%PDF-1.4\ntest")
+    assert any(
+        "s3.operation_failed op=put_object error_code=AccessDenied http_status=403" in m
+        for m in logged_warnings
+    )
+
+    mini_app = FastAPI()
+    register_exception_handlers(mini_app)
+
+    @mini_app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError("super-secret-db-token-should-not-leak-to-client")
+
+    with TestClient(mini_app, raise_server_exceptions=False) as client:
+        res = client.get("/boom")
+    assert res.status_code == 500
+    body = res.json()["error"]
+    assert body["code"] == "INTERNAL_SERVER_ERROR"
+    assert "super-secret-db-token" not in res.text
+    assert any(
+        f"api.internal_server_error request_id={body['request_id']}" in m
+        for m in logged_exceptions
+    )
