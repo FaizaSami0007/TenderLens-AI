@@ -36,6 +36,7 @@ def test_root_vercel_services_config_invariants() -> None:
         "installCommand": "npm ci",
         "buildCommand": "npm run build",
         "outputDirectory": "dist",
+        "rewrites": [{"source": "/(.*)", "destination": "/index.html"}],
     }
 
     # No unnecessary server-side bindings on static Vite SPA

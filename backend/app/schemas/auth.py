@@ -5,6 +5,7 @@ import uuid
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.core.security import validate_password_strength
+from app.schemas.user import CurrentUserResponse
 
 
 class RegisterRequest(BaseModel):
@@ -46,6 +47,7 @@ class TokenResponse(BaseModel):
     user_id: uuid.UUID
     company_id: uuid.UUID
     role: str
+    user: CurrentUserResponse | None = None
 
 
 class LogoutResponse(BaseModel):

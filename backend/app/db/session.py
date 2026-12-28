@@ -1,6 +1,7 @@
 """SQLAlchemy engine, sessionmaker, and FastAPI database session dependency."""
 
 from collections.abc import Generator
+from urllib.parse import urlparse
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
@@ -9,19 +10,29 @@ from sqlalchemy.pool import NullPool
 from app.core.config import Settings, get_settings
 
 
+def _is_pooled_host(url: str) -> bool:
+    """Return True when the database URL targets a PgBouncer-style pooled host."""
+    hostname = urlparse(url).hostname or ""
+    return "-pooler" in hostname.lower()
+
+
 def build_engine(settings: Settings | None = None) -> Engine:
     """Build a SQLAlchemy engine tuned for either serverless NullPool or local QueuePool."""
     cfg = settings or get_settings()
     connect_args: dict[str, object] = {
         "connect_timeout": cfg.DB_CONNECT_TIMEOUT_SECONDS,
-        "options": f"-c statement_timeout={cfg.DB_STATEMENT_TIMEOUT_MS}",
     }
+    # Neon PgBouncer (-pooler) rejects startup `options` such as statement_timeout;
+    # statement_timeout is therefore applied only to direct/local connections.
+    if not _is_pooled_host(cfg.DATABASE_URL):
+        connect_args["options"] = f"-c statement_timeout={cfg.DB_STATEMENT_TIMEOUT_MS}"
 
     if cfg.effective_db_pool_mode == "nullpool":
+        # NullPool creates a fresh connection per checkout; pool_pre_ping would add an
+        # unnecessary SELECT 1 round-trip to Neon on every serverless request.
         return create_engine(
             cfg.DATABASE_URL,
             poolclass=NullPool,
-            pool_pre_ping=True,
             connect_args=connect_args,
         )
 

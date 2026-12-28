@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { Archive, FolderKanban, Plus, Search, Trash2 } from "lucide-react";
+import { Archive, ChevronLeft, ChevronRight, FolderKanban, Plus, Search, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,22 @@ import { apiClient, ApiClientError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
 import type { Tender } from "@/types/api";
 
+const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Exact tender statuses enforced by backend CheckConstraint("valid_status"). */
+export const TENDER_STATUSES = [
+  "Draft",
+  "Uploaded",
+  "Queued",
+  "Extracting",
+  "Analyzing",
+  "Validating",
+  "Completed",
+  "Failed",
+  "Archived",
+] as const;
+
 function tenderStatusBadge(status: string): BadgeVariant {
   switch (status) {
     case "Completed":
@@ -21,6 +37,7 @@ function tenderStatusBadge(status: string): BadgeVariant {
     case "Failed":
       return "gap";
     case "Archived":
+    case "Draft":
       return "neutral";
     default:
       return "info";
@@ -33,10 +50,12 @@ export function TenderLibraryPage() {
 
   const [tenders, setTenders] = React.useState<Tender[]>([]);
   const [total, setTotal] = React.useState(0);
+  const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
   const [search, setSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("");
   const [sortBy, setSortBy] = React.useState<"created_at" | "submission_deadline">("created_at");
   const [includeArchived, setIncludeArchived] = React.useState(false);
@@ -50,16 +69,43 @@ export function TenderLibraryPage() {
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
 
+  const [confirmDeleteTender, setConfirmDeleteTender] = React.useState<Tender | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, statusFilter, includeArchived, sortBy]);
+
+  React.useEffect(() => {
+    if (!confirmDeleteTender || deleting) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmDeleteTender(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmDeleteTender, deleting]);
+
+  const effectiveIncludeArchived = includeArchived || statusFilter === "Archived";
+
   const loadTenders = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await apiClient.listTenders({
-        q: search.trim() || undefined,
+        q: debouncedSearch || undefined,
         status: statusFilter || undefined,
-        include_archived: includeArchived,
+        include_archived: effectiveIncludeArchived,
         sort_by: sortBy,
         sort_dir: sortBy === "submission_deadline" ? "asc" : "desc",
+        page,
+        page_size: PAGE_SIZE,
       });
       setTenders(res.items);
       setTotal(res.total);
@@ -68,11 +114,16 @@ export function TenderLibraryPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, includeArchived, sortBy]);
+  }, [debouncedSearch, statusFilter, effectiveIncludeArchived, sortBy, page]);
 
   React.useEffect(() => {
     void loadTenders();
   }, [loadTenders]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const showPagination = total > PAGE_SIZE || page > 1;
+  const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(total, page * PAGE_SIZE);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,14 +141,18 @@ export function TenderLibraryPage() {
         jurisdiction: jurisdiction.trim(),
         description: description.trim() || null,
       });
-      setTenders((prev) => [created, ...prev]);
-      setTotal((t) => t + 1);
       setShowCreate(false);
       setTitle("");
       setReferenceNo("");
       setAuthority("");
       setJurisdiction("");
       setDescription("");
+      if (page === 1) {
+        setTenders((prev) => [created, ...prev].slice(0, PAGE_SIZE));
+        setTotal((t) => t + 1);
+      } else {
+        setPage(1);
+      }
     } catch (err) {
       setCreateError(err instanceof ApiClientError ? err.message : "Unable to create tender.");
     } finally {
@@ -108,25 +163,40 @@ export function TenderLibraryPage() {
   const handleArchive = async (tender: Tender) => {
     try {
       const updated = await apiClient.archiveTender(tender.id);
-      setTenders((prev) =>
-        includeArchived
-          ? prev.map((t) => (t.id === updated.id ? updated : t))
-          : prev.filter((t) => t.id !== updated.id)
-      );
+      if (effectiveIncludeArchived) {
+        setTenders((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      } else if (tenders.length === 1 && page > 1) {
+        setPage((p) => p - 1);
+      } else {
+        await loadTenders();
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Unable to archive tender.");
     }
   };
 
-  const handleDelete = async (tender: Tender) => {
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteTender) return;
+    setDeleting(true);
+    setError(null);
     try {
-      await apiClient.deleteTender(tender.id);
-      setTenders((prev) => prev.filter((t) => t.id !== tender.id));
-      setTotal((t) => Math.max(0, t - 1));
+      await apiClient.deleteTender(confirmDeleteTender.id);
+      const removedLastOnPage = tenders.length === 1 && page > 1;
+      setConfirmDeleteTender(null);
+      if (removedLastOnPage) {
+        setPage((p) => p - 1);
+      } else {
+        await loadTenders();
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Unable to delete tender.");
+      setConfirmDeleteTender(null);
+    } finally {
+      setDeleting(false);
     }
   };
+
+  const hasActiveFilters = Boolean(debouncedSearch || statusFilter || includeArchived);
 
   return (
     <div className="space-y-6">
@@ -230,8 +300,8 @@ export function TenderLibraryPage() {
 
       {/* Search & Filter Toolbar */}
       <Card>
-        <CardContent className="flex flex-col gap-3 pt-5 md:flex-row md:items-center">
-          <div className="relative flex-1">
+        <CardContent className="flex flex-col gap-3 pt-5 md:flex-row md:flex-wrap md:items-center">
+          <div className="relative flex-1 min-w-[200px]">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
@@ -251,9 +321,11 @@ export function TenderLibraryPage() {
             className="h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink"
           >
             <option value="">All statuses</option>
-            <option value="Draft">Draft</option>
-            <option value="Completed">Completed</option>
-            <option value="Archived">Archived</option>
+            {TENDER_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
           </select>
           <select
             aria-label="Sort tenders"
@@ -269,7 +341,8 @@ export function TenderLibraryPage() {
           <label className="flex items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
-              checked={includeArchived}
+              checked={effectiveIncludeArchived}
+              disabled={statusFilter === "Archived"}
               onChange={(e) => setIncludeArchived(e.target.checked)}
             />
             Show archived
@@ -280,7 +353,7 @@ export function TenderLibraryPage() {
       {error && <Alert variant="error">{error}</Alert>}
 
       {loading ? (
-        <div className="space-y-3">
+        <div className="space-y-3" aria-busy="true" aria-label="Loading tenders">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>
@@ -288,7 +361,11 @@ export function TenderLibraryPage() {
         <EmptyState
           icon={<FolderKanban className="h-5 w-5" aria-hidden="true" />}
           title="No tender workspaces found"
-          description="Create a tender workspace to upload tender PDFs and inspect extracted requirements."
+          description={
+            hasActiveFilters
+              ? "Try adjusting your search query, status filter, or archive visibility."
+              : "Create a tender workspace to upload tender PDFs and inspect extracted requirements."
+          }
         />
       ) : (
         <Card>
@@ -338,7 +415,7 @@ export function TenderLibraryPage() {
                       variant="ghost"
                       size="icon"
                       aria-label={`Delete ${t.title}`}
-                      onClick={() => void handleDelete(t)}
+                      onClick={() => setConfirmDeleteTender(t)}
                     >
                       <Trash2 className="h-4 w-4 text-status-error" aria-hidden="true" />
                     </Button>
@@ -348,6 +425,97 @@ export function TenderLibraryPage() {
             ))}
           </CardContent>
         </Card>
+      )}
+
+      {showPagination && (
+        <nav
+          aria-label="Tender library pagination"
+          className="flex flex-col items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm sm:flex-row"
+        >
+          <p className="text-xs text-ink-muted">
+            Showing <span className="font-medium text-ink">{rangeStart}</span>–
+            <span className="font-medium text-ink">{rangeEnd}</span> of{" "}
+            <span className="font-medium text-ink">{total}</span> tenders
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={loading || page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              Previous
+            </Button>
+            <span className="px-2 text-xs font-medium text-ink" aria-live="polite">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={loading || page >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </nav>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {confirmDeleteTender && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-tender-title"
+        >
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle id="delete-tender-title">Delete tender?</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-ink">
+                Are you sure you want to permanently delete{" "}
+                <span className="font-semibold">{confirmDeleteTender.title}</span>
+                {confirmDeleteTender.reference_no ? (
+                  <>
+                    {" "}
+                    (<span className="font-mono text-xs">{confirmDeleteTender.reference_no}</span>)
+                  </>
+                ) : null}
+                ? This action cannot be undone.
+              </p>
+              <p className="text-xs text-ink-muted">
+                Only draft tenders with no uploaded documents or analysis history can be deleted.
+                Archive the tender instead if you want to preserve its records.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmDeleteTender(null)}
+                  disabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  isLoading={deleting}
+                  onClick={() => void handleConfirmDelete()}
+                >
+                  {deleting ? "Deleting..." : "Delete Tender"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

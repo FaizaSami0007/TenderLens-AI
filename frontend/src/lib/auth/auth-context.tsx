@@ -16,6 +16,7 @@ interface AuthState {
   user: CurrentUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isInitializing: boolean;
   sessionMessage: string | null;
 }
 
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: null,
     isAuthenticated: false,
     isLoading: false,
+    isInitializing: true,
     sessionMessage: null,
   });
 
@@ -42,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      isInitializing: false,
       sessionMessage: "Your session has expired. Please sign in again.",
     });
   }, []);
@@ -51,16 +54,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [handleSessionExpired]);
 
+  React.useEffect(() => {
+    let cancelled = false;
+
+    async function restoreSession() {
+      try {
+        const tokenRes = await apiClient.refresh();
+        if (cancelled) return;
+        setAccessToken(tokenRes.access_token);
+        const currentUser = tokenRes.user ?? (await apiClient.me());
+        if (cancelled) return;
+        setState({
+          user: currentUser,
+          isAuthenticated: true,
+          isLoading: false,
+          isInitializing: false,
+          sessionMessage: null,
+        });
+      } catch {
+        if (cancelled) return;
+        setAccessToken(null);
+        setState({
+          user: null,
+          isAuthenticated: false,
+          isLoading: false,
+          isInitializing: false,
+          sessionMessage: null,
+        });
+      }
+    }
+
+    void restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const login = React.useCallback(async (payload: LoginPayload) => {
     setState((prev) => ({ ...prev, isLoading: true, sessionMessage: null }));
     try {
       const tokenRes = await apiClient.login(payload);
       setAccessToken(tokenRes.access_token);
-      const currentUser = await apiClient.me();
+      const currentUser = tokenRes.user ?? (await apiClient.me());
       setState({
         user: currentUser,
         isAuthenticated: true,
         isLoading: false,
+        isInitializing: false,
         sessionMessage: null,
       });
     } catch (err) {
@@ -69,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitializing: false,
         sessionMessage: null,
       });
       throw err;
@@ -84,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitializing: false,
         sessionMessage: null,
       });
       return res;
@@ -93,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitializing: false,
         sessionMessage: null,
       });
       throw err;
@@ -113,6 +156,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        isInitializing: false,
         sessionMessage: null,
       });
     }

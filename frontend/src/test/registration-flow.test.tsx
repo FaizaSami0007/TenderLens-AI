@@ -49,11 +49,21 @@ describe("Registration flow without auto-login", () => {
       role: "Company Admin",
     });
     const loginSpy = vi.spyOn(apiClient, "login");
-    const refreshSpy = vi.spyOn(apiClient, "refresh");
+    const refreshSpy = vi.spyOn(apiClient, "refresh").mockRejectedValue(
+      new ApiClientError({
+        status: 401,
+        code: "INVALID_REFRESH_TOKEN",
+        message: "Refresh session is missing or expired.",
+      }),
+    );
     const meSpy = vi.spyOn(apiClient, "me");
 
     const user = userEvent.setup({ delay: null });
     renderRegistrationApp("/register");
+    await waitFor(() => {
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    });
+    refreshSpy.mockClear();
 
     await fillValidRegistrationForm(user);
     await user.click(screen.getByRole("button", { name: "Create Account" }));

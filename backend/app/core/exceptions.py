@@ -1,5 +1,6 @@
 """Standardized API exception classes and FastAPI exception handlers (ADR-009)."""
 
+import logging
 import uuid
 from typing import Any
 
@@ -7,6 +8,8 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
+
+logger = logging.getLogger(__name__)
 
 
 class AppError(Exception):
@@ -95,6 +98,15 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_db_operational_error(
         request: Request, exc: OperationalError
     ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
+        request.state.request_id = request_id
+        logger.exception(
+            "api.database_unavailable request_id=%s method=%s path=%s exc_type=%s",
+            request_id,
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
         return _error_response(
             request=request,
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -106,6 +118,15 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_sqlalchemy_error(
         request: Request, exc: SQLAlchemyError
     ) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
+        request.state.request_id = request_id
+        logger.exception(
+            "api.database_error request_id=%s method=%s path=%s exc_type=%s",
+            request_id,
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
         return _error_response(
             request=request,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -115,6 +136,15 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None) or str(uuid.uuid4())
+        request.state.request_id = request_id
+        logger.exception(
+            "api.internal_server_error request_id=%s method=%s path=%s exc_type=%s",
+            request_id,
+            request.method,
+            request.url.path,
+            type(exc).__name__,
+        )
         return _error_response(
             request=request,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

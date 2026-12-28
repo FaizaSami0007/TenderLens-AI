@@ -26,7 +26,6 @@ interface NavItem {
   label: string;
   to: string;
   icon: React.ComponentType<{ className?: string }>;
-  upcomingPhase?: string;
 }
 
 interface NavGroup {
@@ -62,9 +61,9 @@ const NAV_GROUPS: NavGroup[] = [
         to: "/compliance",
         icon: ShieldCheck,
       },
-      { label: "Bid Workspace", to: "/bid-workspace", icon: FileEdit, upcomingPhase: "P10" },
-      { label: "Deadlines", to: "/deadlines", icon: CalendarClock, upcomingPhase: "P10" },
-      { label: "Reports", to: "/reports", icon: FileBarChart2, upcomingPhase: "P10" },
+      { label: "Bid Workspace", to: "/bid-workspace", icon: FileEdit },
+      { label: "Deadlines", to: "/deadlines", icon: CalendarClock },
+      { label: "Reports", to: "/reports", icon: FileBarChart2 },
     ],
   },
   {
@@ -124,6 +123,7 @@ export function AppShell() {
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    end
                     title={isCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
@@ -139,11 +139,6 @@ export function AppShell() {
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </span>
-                    {!isCollapsed && item.upcomingPhase && (
-                      <span className="ml-2 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200">
-                        {item.upcomingPhase}
-                      </span>
-                    )}
                   </NavLink>
                 </li>
               );

@@ -12,7 +12,11 @@ from app.services.storage import (
     S3StorageAdapter,
     get_storage_adapter,
 )
-from app.services.storage.s3 import validate_object_key
+from app.services.storage.s3 import (
+    _build_s3_config,
+    normalize_s3_region,
+    validate_object_key,
+)
 
 
 class _NotFoundError(Exception):
@@ -162,3 +166,237 @@ def test_s3_adapter_rejects_traversal_and_surfaces_outage() -> None:
     fake.fail_reads = True
     with pytest.raises(RuntimeError, match="Object storage read failed"):
         adapter.read_file("companies/comp-1/tenders/doc-1.pdf")
+
+
+def test_s3_adapter_put_failure_logs_sanitized_code_and_exception_handler_logs_request_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mocked S3 failure logs sanitized code; 500 handler logs request_id without secrets."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.core.exceptions import register_exception_handlers
+
+    class _S3ClientError(Exception):
+        def __init__(self, code: str, status_code: int) -> None:
+            self.response = {
+                "Error": {"Code": code},
+                "ResponseMetadata": {"HTTPStatusCode": status_code},
+            }
+
+    class _FailingPutClient(_FakeS3Client):
+        def put_object(self, **kwargs: object) -> None:
+            raise _S3ClientError("AccessDenied", 403)
+
+    logged_warnings: list[str] = []
+    logged_exceptions: list[str] = []
+
+    monkeypatch.setattr(
+        "app.services.storage.s3.logger.warning",
+        lambda msg, *args: logged_warnings.append(msg % args if args else msg),
+    )
+    monkeypatch.setattr(
+        "app.core.exceptions.logger.exception",
+        lambda msg, *args: logged_exceptions.append(msg % args if args else msg),
+    )
+
+    adapter = S3StorageAdapter(bucket_name="tenderlens-private", client=_FailingPutClient())
+    with pytest.raises(RuntimeError, match="Object storage write failed"):
+        adapter.save_file("companies/comp-1/tenders/doc-2.pdf", b"%PDF-1.4\ntest")
+    assert any(
+        "s3.operation_failed op=put_object error_code=AccessDenied http_status=403" in m
+        for m in logged_warnings
+    )
+
+    mini_app = FastAPI()
+    register_exception_handlers(mini_app)
+
+    @mini_app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError("super-secret-db-token-should-not-leak-to-client")
+
+    with TestClient(mini_app, raise_server_exceptions=False) as client:
+        res = client.get("/boom")
+    assert res.status_code == 500
+    body = res.json()["error"]
+    assert body["code"] == "INTERNAL_SERVER_ERROR"
+    assert "super-secret-db-token" not in res.text
+    assert any(
+        f"api.internal_server_error request_id={body['request_id']}" in m
+        for m in logged_exceptions
+    )
+
+
+def test_normalize_s3_region_and_b2_client_initialization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """S3StorageAdapter normalizes quoted/host-formatted B2 regions and passes s3v4 config."""
+    import sys
+    import types
+
+    assert normalize_s3_region("us-east-005") == "us-east-005"
+    assert normalize_s3_region(' "us-east-005" ') == "us-east-005"
+    assert (
+        normalize_s3_region("https://s3.us-east-005.backblazeb2.com")
+        == "us-east-005"
+    )
+    assert (
+        normalize_s3_region("", endpoint_url="https://s3.us-east-005.backblazeb2.com")
+        == "us-east-005"
+    )
+    with pytest.raises(ValueError, match="Invalid S3_REGION"):
+        normalize_s3_region("bad region with spaces")
+
+    captured: dict[str, object] = {}
+
+    class _FakeConfig:
+        def __init__(self, **kwargs: object) -> None:
+            self.kwargs = kwargs
+
+    def _fake_boto3_client(service: str, **kwargs: object) -> object:
+        captured["service"] = service
+        captured["kwargs"] = kwargs
+        return object()
+
+    fake_boto3 = types.ModuleType("boto3")
+    fake_boto3.client = _fake_boto3_client  # type: ignore[attr-defined]
+    fake_botocore = types.ModuleType("botocore")
+    fake_botocore_config = types.ModuleType("botocore.config")
+    fake_botocore_config.Config = _FakeConfig  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "boto3", fake_boto3)
+    monkeypatch.setitem(sys.modules, "botocore", fake_botocore)
+    monkeypatch.setitem(sys.modules, "botocore.config", fake_botocore_config)
+
+    S3StorageAdapter(
+        bucket_name='"tenderlens-ai-preview-docs"',
+        endpoint_url='"https://s3.us-east-005.backblazeb2.com"',
+        region_name='"us-east-005"',
+        access_key_id='"key-id"',
+        secret_access_key='"secret-key"',
+    )
+
+    assert captured["service"] == "s3"
+    kwargs = captured["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs["endpoint_url"] == "https://s3.us-east-005.backblazeb2.com"
+    assert kwargs["region_name"] == "us-east-005"
+    assert kwargs["aws_access_key_id"] == "key-id"
+    assert kwargs["aws_secret_access_key"] == "secret-key"
+    cfg = kwargs["config"]
+    assert isinstance(cfg, _FakeConfig)
+    assert cfg.kwargs["signature_version"] == "s3v4"
+    assert cfg.kwargs["s3"] == {"addressing_style": "path"}
+    assert cfg.kwargs["request_checksum_calculation"] == "when_required"
+    assert cfg.kwargs["response_checksum_validation"] == "when_required"
+
+    class _LegacyConfig:
+        def __init__(self, *, signature_version: str, s3: dict[str, str]) -> None:
+            self.signature_version = signature_version
+            self.s3 = s3
+
+    legacy_cfg = _build_s3_config(_LegacyConfig)
+    assert isinstance(legacy_cfg, _LegacyConfig)
+    assert legacy_cfg.signature_version == "s3v4"
+    assert legacy_cfg.s3 == {"addressing_style": "path"}
+
+
+def test_real_botocore_put_object_omits_checksum_headers_for_b2() -> None:
+    """Real boto3/botocore S3StorageAdapter omits checksum/trailer headers B2 rejects."""
+    import hashlib
+
+    boto3 = pytest.importorskip("boto3")
+    from botocore.config import Config
+    from botocore.stub import Stubber
+
+    payload = b"%PDF-1.4\nb2-compat"
+    sha256_hex = hashlib.sha256(payload).hexdigest()
+    key = "companies/comp-1/tenders/t1/doc-1.pdf"
+
+    # 1. Confirm default boto3 >= 1.36 client emits x-amz-sdk-checksum-algorithm
+    default_client = boto3.client(
+        "s3",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        aws_access_key_id="dummy-key",
+        aws_secret_access_key="dummy-secret",
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    )
+    default_headers: list[str] = []
+
+    class _StopWire(Exception):
+        pass
+
+    def _capture_default(request: Any, **kwargs: Any) -> None:
+        default_headers.extend(str(k).lower() for k in request.headers.keys())
+        raise _StopWire()
+
+    default_client.meta.events.register("before-send.s3.PutObject", _capture_default)
+    with pytest.raises(_StopWire):
+        default_client.put_object(
+            Bucket="tenderlens-ai-preview-docs",
+            Key=key,
+            Body=payload,
+            ContentType="application/pdf",
+            Metadata={"sha256": sha256_hex},
+        )
+    assert "x-amz-sdk-checksum-algorithm" in default_headers
+
+    # 2. Confirm S3StorageAdapter omits checksum/trailer headers and uses path-style s3v4
+    adapter = S3StorageAdapter(
+        bucket_name="tenderlens-ai-preview-docs",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        access_key_id="dummy-key",
+        secret_access_key="dummy-secret",
+    )
+    fixed_url: list[str] = []
+    fixed_headers: list[str] = []
+
+    def _capture_fixed(request: Any, **kwargs: Any) -> None:
+        fixed_url.append(str(request.url))
+        fixed_headers.extend(str(k).lower() for k in request.headers.keys())
+        raise _StopWire()
+
+    adapter._client.meta.events.register("before-send.s3.PutObject", _capture_fixed)
+    with pytest.raises(_StopWire):
+        adapter._client.put_object(
+            Bucket="tenderlens-ai-preview-docs",
+            Key=key,
+            Body=payload,
+            ContentType="application/pdf",
+            Metadata={"sha256": sha256_hex},
+        )
+    assert fixed_url == [
+        f"https://s3.us-east-005.backblazeb2.com/tenderlens-ai-preview-docs/{key}"
+    ]
+    assert "x-amz-sdk-checksum-algorithm" not in fixed_headers
+    assert "x-amz-trailer" not in fixed_headers
+    assert "content-length" in fixed_headers
+    assert "authorization" in fixed_headers
+
+    # 3. Verify save_file() succeeds via botocore Stubber (head_object 404 -> put_object 200)
+    stub_adapter = S3StorageAdapter(
+        bucket_name="tenderlens-ai-preview-docs",
+        endpoint_url="https://s3.us-east-005.backblazeb2.com",
+        region_name="us-east-005",
+        access_key_id="dummy-key",
+        secret_access_key="dummy-secret",
+    )
+    stub = Stubber(stub_adapter._client)
+    stub.add_client_error("head_object", service_error_code="404", http_status_code=404)
+    stub.add_response(
+        "put_object",
+        {},
+        {
+            "Bucket": "tenderlens-ai-preview-docs",
+            "Key": key,
+            "Body": payload,
+            "ContentType": "application/pdf",
+            "Metadata": {"sha256": sha256_hex},
+        },
+    )
+    with stub:
+        meta = stub_adapter.save_file(key, payload)
+    assert meta.storage_key == key
+    assert meta.size_bytes == len(payload)

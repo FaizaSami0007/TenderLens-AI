@@ -55,21 +55,26 @@ def get_current_auth(
             message="Invalid or expired authentication token.",
         ) from exc
 
-    user = db.scalar(select(User).where(User.id == user_id))
-    if user is None or not user.is_active or user.token_version != token_version:
+    row = db.execute(
+        select(User, CompanyMembership, Company)
+        .outerjoin(
+            CompanyMembership,
+            (CompanyMembership.user_id == User.id)
+            & (CompanyMembership.company_id == company_id)
+            & (CompanyMembership.is_active.is_(True)),
+        )
+        .outerjoin(Company, Company.id == CompanyMembership.company_id)
+        .where(User.id == user_id)
+    ).first()
+
+    if row is None or not row[0].is_active or row[0].token_version != token_version:
         raise AppError(
             status_code=status.HTTP_401_UNAUTHORIZED,
             code="INVALID_TOKEN",
             message="Authentication session is invalid or expired.",
         )
 
-    membership = db.scalar(
-        select(CompanyMembership).where(
-            CompanyMembership.user_id == user.id,
-            CompanyMembership.company_id == company_id,
-            CompanyMembership.is_active.is_(True),
-        )
-    )
+    user, membership, company = row
     if membership is None:
         raise AppError(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -77,7 +82,6 @@ def get_current_auth(
             message="Active company workspace membership is required.",
         )
 
-    company = db.scalar(select(Company).where(Company.id == company_id))
     if company is None:
         raise AppError(
             status_code=status.HTTP_403_FORBIDDEN,

@@ -12,6 +12,29 @@ describe("API Client", () => {
     vi.restoreAllMocks();
   });
 
+  it("deduplicates concurrent refresh requests into a single in-flight POST /auth/refresh", async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            access_token: "refreshed-jwt",
+            token_type: "bearer",
+            user_id: "u1",
+            company_id: "c1",
+            role: "Company Admin",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const [first, second] = await Promise.all([apiClient.refresh(), apiClient.refresh()]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(first.access_token).toBe("refreshed-jwt");
+    expect(second.access_token).toBe("refreshed-jwt");
+  });
+
   it("uses /api/v1 base URL, sends Bearer token and credentials: include", async () => {
     expect(API_BASE_URL).toMatch(/\/api\/v1$/);
     setAccessToken("test-jwt-token");
